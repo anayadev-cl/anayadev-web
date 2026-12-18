@@ -1,7 +1,11 @@
-"""Siembra inicial: admin, ajustes, secciones y productos.
+"""Siembra inicial: admin, ajustes, secciones, productos y contenido editable.
 
-Solo inserta lo que falta: si la tabla ya tiene datos, no toca nada.
+Solo inserta lo que falta: si la tabla ya tiene datos, no toca nada. Los
+datos existentes del CMS nunca se sobrescriben.
 """
+
+import logging
+from copy import deepcopy
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -10,6 +14,7 @@ from .bd import SesionLocal
 from .config import ajustes
 from .modelos import (
     Ajuste,
+    ContenidoProducto,
     MetodoPago,
     ModuloCheckout,
     NecesidadCheckout,
@@ -20,6 +25,8 @@ from .modelos import (
     Usuario,
 )
 from .seguridad import encriptar_clave
+
+log = logging.getLogger("anayadev.seed")
 
 AJUSTES_INICIALES = {
     "email_contacto": "hola@anayadev.cl",
@@ -36,6 +43,9 @@ AJUSTES_INICIALES = {
     "calenzia_api_url": "",
     "calenzia_paises_url": "",
     "calenzia_precios_url": "",
+    # Modo de venta de Calenzia: "beta" (formulario de solicitud de acceso)
+    # o "checkout" (flujo actual de compra). Se cambia en Ajustes del CMS.
+    "calenzia_modo_venta": "beta",
     "modal_activo": "0",
     "modal_producto_slug": "calenzia",
     "modal_titulo": "Conoce Calenzia",
@@ -432,6 +442,179 @@ PRODUCTOS_INICIALES = [
 ]
 
 
+# Contenido editable de la página de Calenzia. Se siembra como BORRADOR
+# (el endpoint público no lo muestra hasta que se publique desde /admin).
+CONTENIDO_CALENZIA_INICIAL = {
+    "que_es": {
+        "titulo": "Agenda online para tu negocio de servicios",
+        "texto": (
+            "Calenzia es una agenda online para negocios de servicios en Chile: "
+            "peluquerías, clínicas, centros de estética y otros equipos que "
+            "atienden por hora. Incluye un asistente de inteligencia artificial "
+            "que agenda por la web y por WhatsApp, 24/7."
+        ),
+    },
+    "asistente": {
+        "titulo": "Lo que hace tu asistente de IA",
+        "introduccion": (
+            "Tu asistente atiende como parte de tu equipo: entiende lo que tu "
+            "cliente necesita y lo ayuda a reservar sin que tengas que responder "
+            "cada mensaje."
+        ),
+        "items": [
+            {
+                "titulo": "Entiende frases naturales",
+                "texto": (
+                    "Habla como tus clientes: entiende frases como “hora con "
+                    "Andrés mañana en la tarde” y las convierte en una reserva real."
+                ),
+            },
+            {
+                "titulo": "Solo horas y profesionales reales",
+                "texto": (
+                    "Ofrece únicamente horas disponibles y profesionales que hacen "
+                    "el servicio que pide tu cliente."
+                ),
+            },
+            {
+                "titulo": "Confirma antes de agendar",
+                "texto": (
+                    "Te muestra el resumen de la cita y pide confirmación antes de "
+                    "reservar."
+                ),
+            },
+            {
+                "titulo": "Reagenda y cancela",
+                "texto": (
+                    "Tu cliente puede cambiar o cancelar su hora desde la misma "
+                    "conversación."
+                ),
+            },
+            {
+                "titulo": "Envía recordatorios",
+                "texto": "Envía recordatorios de la cita para que tus clientes no la olviden.",
+            },
+            {
+                "titulo": "Tú tienes el control",
+                "texto": (
+                    "Puedes pausar el bot cuando quieras y responder tú mismo desde "
+                    "tu bandeja."
+                ),
+            },
+        ],
+    },
+    "planes": {
+        "titulo": "Planes por persona que atiende",
+        "subtitulo": (
+            "Eliges el plan según cuántas personas atienden en tu negocio. Los "
+            "precios son en pesos chilenos, por persona, al mes."
+        ),
+        "nota": "Cupos mensuales por persona.",
+        "planes": [
+            {
+                "codigo": "basico",
+                "nombre": "Básico",
+                "precio_clp": 9900,
+                "descripcion": (
+                    "Para negocios que quieren ordenar su agenda y empezar a "
+                    "atender con su asistente de IA."
+                ),
+                "cta_beta": "Solicitar acceso a la beta",
+                "cta_checkout": "Ver Básico y comprar",
+                "cupos": [
+                    {"etiqueta": "Reservas IA", "cantidad": 100},
+                    {"etiqueta": "Informes", "cantidad": 20},
+                    {"etiqueta": "Campañas", "cantidad": 10},
+                    {"etiqueta": "Presupuestos", "cantidad": 30},
+                    {"etiqueta": "Imágenes", "cantidad": 5},
+                ],
+            },
+            {
+                "codigo": "premium",
+                "nombre": "Premium",
+                "precio_clp": 17900,
+                "descripcion": (
+                    "Para equipos que necesitan más volumen de reservas, informes, "
+                    "campañas y presupuestos cada mes."
+                ),
+                "cta_beta": "Solicitar acceso a la beta",
+                "cta_checkout": "Ver Premium y comprar",
+                "cupos": [
+                    {"etiqueta": "Reservas IA", "cantidad": 250},
+                    {"etiqueta": "Informes", "cantidad": 60},
+                    {"etiqueta": "Campañas", "cantidad": 30},
+                    {"etiqueta": "Presupuestos", "cantidad": 100},
+                    {"etiqueta": "Imágenes", "cantidad": 15},
+                ],
+            },
+        ],
+        "bolsas_titulo": "Bolsas extra que no vencen",
+        "bolsas_nota": (
+            "Si necesitas más, puedes sumar bolsas extra. No vencen: las usas "
+            "cuando las necesites."
+        ),
+        "bolsas": [
+            {
+                "etiqueta": "Reservas IA",
+                "opciones": [
+                    {"cantidad": 100, "precio_clp": 7900},
+                    {"cantidad": 500, "precio_clp": 29900},
+                ],
+            },
+            {
+                "etiqueta": "Informes",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 1200},
+                    {"cantidad": 30, "precio_clp": 3000},
+                ],
+            },
+            {
+                "etiqueta": "Campañas",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 500},
+                    {"cantidad": 30, "precio_clp": 1200},
+                ],
+            },
+            {
+                "etiqueta": "Presupuestos",
+                "opciones": [
+                    {"cantidad": 25, "precio_clp": 900},
+                    {"cantidad": 100, "precio_clp": 3000},
+                ],
+            },
+            {
+                "etiqueta": "Imágenes",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 1500},
+                    {"cantidad": 30, "precio_clp": 3900},
+                ],
+            },
+        ],
+    },
+    "whatsapp": {
+        "titulo": "Conecta tu WhatsApp",
+        "texto": (
+            "Tu negocio conecta su propio número de WhatsApp en unos minutos "
+            "desde Calenzia. Así tus clientes pueden agendar por WhatsApp con tu "
+            "asistente, igual que por la web."
+        ),
+    },
+    "privacidad": {
+        "titulo": "Tus datos y los de tus clientes",
+        "texto": (
+            "El negocio es dueño de los datos de sus clientes. Calenzia los "
+            "procesa por encargo y solo para operar la agenda y sus "
+            "comunicaciones. Puedes revisar cómo cuidamos esa información en "
+            "nuestros documentos legales."
+        ),
+        "enlaces": [
+            {"texto": "Política de Privacidad", "href": "/privacidad"},
+            {"texto": "Términos de Servicio", "href": "/terminos"},
+        ],
+    },
+}
+
+
 def sembrar() -> None:
     sesion: Session = SesionLocal()
     try:
@@ -448,9 +631,62 @@ def sembrar() -> None:
         _sembrar_checkout_rubros(sesion)
         _sembrar_checkout_necesidades(sesion)
         _migrar_metodos_pago(sesion)
+        _asegurar_contenido_calenzia(sesion)
         sesion.commit()
     finally:
         sesion.close()
+
+
+def _diferencias(actual: object, nuevo: object, ruta: str = "") -> list[str]:
+    """Devuelve las rutas donde el contenido existente difiere del inicial."""
+    if isinstance(actual, dict) and isinstance(nuevo, dict):
+        rutas: list[str] = []
+        for clave in sorted(set(actual) | set(nuevo)):
+            sub = f"{ruta}.{clave}" if ruta else str(clave)
+            if clave not in actual or clave not in nuevo:
+                rutas.append(sub)
+            else:
+                rutas.extend(_diferencias(actual[clave], nuevo[clave], sub))
+        return rutas
+    if isinstance(actual, list) and isinstance(nuevo, list):
+        if len(actual) != len(nuevo):
+            return [ruta or "lista"]
+        rutas = []
+        for i, (a, b) in enumerate(zip(actual, nuevo)):
+            rutas.extend(_diferencias(a, b, f"{ruta}[{i}]"))
+        return rutas
+    return [] if actual == nuevo else [ruta or "valor"]
+
+
+def _asegurar_contenido_calenzia(sesion: Session) -> None:
+    """Crea el borrador inicial de Calenzia solo si no existe.
+
+    Si ya hay contenido guardado (borrador o publicado), NO se sobrescribe:
+    se registran las diferencias en el log para revisarlas en el CMS.
+    """
+    existente = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == "calenzia")
+        .first()
+    )
+    if existente is None:
+        sesion.add(
+            ContenidoProducto(
+                producto_slug="calenzia",
+                estado="borrador",
+                borrador=deepcopy(CONTENIDO_CALENZIA_INICIAL),
+                publicado=None,
+            )
+        )
+        return
+    actual = existente.borrador or existente.publicado or {}
+    diferencias = _diferencias(actual, CONTENIDO_CALENZIA_INICIAL)
+    if diferencias:
+        log.warning(
+            "Contenido de Calenzia ya existía con valores distintos; se conserva "
+            "el del CMS y no se sobrescribe. Diferencias: %s",
+            ", ".join(diferencias[:20]),
+        )
 
 
 # Campos sueltos de transferencia del ajuste antiguo: se migran a un único

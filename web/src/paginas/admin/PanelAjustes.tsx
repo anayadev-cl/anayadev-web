@@ -41,6 +41,8 @@ const CLAVES_MODAL = [
   'modal_version',
 ]
 
+const CLAVES_ESPECIALES = ['calenzia_modo_venta']
+
 export function PanelAjustes() {
   const [borrador, setBorrador] = useState<Record<string, string>>({})
   const [productos, setProductos] = useState<Producto[]>([])
@@ -82,7 +84,8 @@ export function PanelAjustes() {
   const clavesExtra = Object.keys(borrador).filter(
     (clave) =>
       !CLAVES_CONOCIDAS.some((c) => c.clave === clave) &&
-      !CLAVES_MODAL.includes(clave),
+      !CLAVES_MODAL.includes(clave) &&
+      !CLAVES_ESPECIALES.includes(clave),
   )
 
   return (
@@ -100,6 +103,38 @@ export function PanelAjustes() {
           {error}
         </p>
       )}
+
+      <div className="tarjeta-vidrio space-y-4 rounded-2xl p-5">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-bruma/70">
+            Venta de Calenzia
+          </h2>
+          <p className="mt-1 text-xs text-bruma/60">
+            Define a dónde llevan los botones de compra de Calenzia.
+          </p>
+        </div>
+        <Campo etiqueta="Modo de venta de Calenzia">
+          <select
+            className={entradaClase}
+            value={borrador.calenzia_modo_venta ?? 'beta'}
+            onChange={(e) =>
+              setBorrador({ ...borrador, calenzia_modo_venta: e.target.value })
+            }
+          >
+            <option value="beta">
+              beta — formulario «Solicitar acceso a la beta»
+            </option>
+            <option value="checkout">
+              checkout — flujo actual de compra (pago y solicitud)
+            </option>
+          </select>
+          <span className="mt-1.5 block text-xs text-bruma/60">
+            En modo beta, los botones de compra llevan a /solicitar-acceso y
+            /comprar redirige al mismo formulario. En modo checkout se mantiene
+            el flujo actual de compra.
+          </span>
+        </Campo>
+      </div>
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {CLAVES_CONOCIDAS.map(({ clave, etiqueta }) => (

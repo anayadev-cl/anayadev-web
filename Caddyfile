@@ -1,0 +1,34 @@
+# Caddyfile de anayadev.cl (droplet anayadev-web, /opt/anayadev-web).
+#
+# - El front build (web/dist) se sirve como SPA.
+# - /api, /media y /salud van al backend FastAPI local (127.0.0.1:8100).
+# - www.anayadev.cl redirige con 301 a anayadev.cl conservando la ruta.
+#
+# Si el droplet ya tiene un Caddyfile propio, agrega el bloque
+# `www.anayadev.cl` al existente y valida con `caddy validate`.
+
+anayadev.cl {
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	handle /media/* {
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	handle /salud {
+		reverse_proxy 127.0.0.1:8100
+	}
+
+	handle {
+		root * /opt/anayadev-web/web/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+www.anayadev.cl {
+	redir https://anayadev.cl{uri} permanent
+}

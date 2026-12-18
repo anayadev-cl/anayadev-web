@@ -1,4 +1,5 @@
 import re
+from copy import deepcopy
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,6 +10,8 @@ from ..bd import get_sesion
 from ..config import ajustes
 from ..esquemas import (
     CompraRespuesta,
+    ContenidoProductoAdmin,
+    ContenidoProductoGuardar,
     LoginPeticion,
     LoginRespuesta,
     MensajeContactoRespuesta,
@@ -28,10 +31,12 @@ from ..esquemas import (
     SeccionActualizar,
     SeccionCrear,
     SeccionRespuesta,
+    SolicitudBetaAdmin,
 )
 from ..modelos import (
     Ajuste,
     Compra,
+    ContenidoProducto,
     MensajeContacto,
     MetodoPago,
     ModuloCheckout,
@@ -40,6 +45,7 @@ from ..modelos import (
     RespuestaChatbot,
     RubroCheckout,
     Seccion,
+    SolicitudBeta,
     Usuario,
 )
 from ..seguridad import admin_actual, crear_token, verificar_clave
@@ -144,6 +150,7 @@ def eliminar_seccion(
 SLUGS_RESERVADOS = frozenset(
     {
         "comprar",
+        "solicitar-acceso",
         "mi-solicitud",
         "privacidad",
         "terminos",
@@ -246,6 +253,13 @@ def actualizar_ajustes(
     sesion: Session = Depends(get_sesion),
     _: Usuario = Depends(admin_actual),
 ):
+    if "calenzia_modo_venta" in cuerpo and cuerpo["calenzia_modo_venta"] not in (
+        "beta",
+        "checkout",
+    ):
+        raise HTTPException(
+            422, "El modo de venta de Calenzia debe ser 'beta' o 'checkout'"
+        )
     existentes = {a.clave: a for a in sesion.query(Ajuste).all()}
     for clave, valor in cuerpo.items():
         if clave in existentes:
@@ -297,6 +311,142 @@ def eliminar_mensaje(
         raise HTTPException(404, "Mensaje inexistente")
     sesion.delete(mensaje)
     sesion.commit()
+
+
+# --------------------------------------------------------- solicitudes beta
+
+
+@router.get("/solicitudes-beta", response_model=list[SolicitudBetaAdmin])
+def listar_solicitudes_beta(
+    sesion: Session = Depends(get_sesion), _: Usuario = Depends(admin_actual)
+):
+    return (
+        sesion.query(SolicitudBeta)
+        .order_by(SolicitudBeta.creado_en.desc(), SolicitudBeta.id.desc())
+        .all()
+    )
+
+
+@router.patch("/solicitudes-beta/{solicitud_id}/leido", response_model=SolicitudBetaAdmin)
+def marcar_solicitud_beta(
+    solicitud_id: int,
+    cuerpo: dict,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    solicitud = sesion.get(SolicitudBeta, solicitud_id)
+    if solicitud is None:
+        raise HTTPException(404, "Solicitud beta inexistente")
+    solicitud.leido = bool(cuerpo.get("leido", True))
+    sesion.commit()
+    sesion.refresh(solicitud)
+    return solicitud
+
+
+@router.delete("/solicitudes-beta/{solicitud_id}", status_code=204)
+def eliminar_solicitud_beta(
+    solicitud_id: int,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    solicitud = sesion.get(SolicitudBeta, solicitud_id)
+    if solicitud is None:
+        raise HTTPException(404, "Solicitud beta inexistente")
+    sesion.delete(solicitud)
+    sesion.commit()
+
+
+# ------------------------------------------- contenido editable de productos
+
+
+@router.get("/contenido-productos/{slug}", response_model=ContenidoProductoAdmin)
+def obtener_contenido_producto(
+    slug: str,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    contenido = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == slug.strip().lower())
+        .first()
+    )
+    if contenido is None:
+        raise HTTPException(404, "Contenido de producto inexistente")
+    return contenido
+
+
+@router.put("/contenido-productos/{slug}", response_model=ContenidoProductoAdmin)
+def guardar_contenido_producto(
+    slug: str,
+    cuerpo: ContenidoProductoGuardar,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    """Guarda el borrador editable; el público no cambia hasta publicar."""
+    slug_limpio = slug.strip().lower()
+    if not slug_limpio:
+        raise HTTPException(422, "El slug es obligatorio")
+    contenido = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == slug_limpio)
+        .first()
+    )
+    if contenido is None:
+        contenido = ContenidoProducto(
+            producto_slug=slug_limpio,
+            estado="borrador",
+            borrador=deepcopy(cuerpo.borrador),
+            publicado=None,
+        )
+        sesion.add(contenido)
+    else:
+        contenido.borrador = deepcopy(cuerpo.borrador)
+    sesion.commit()
+    sesion.refresh(contenido)
+    return contenido
+
+
+@router.post("/contenido-productos/{slug}/publicar", response_model=ContenidoProductoAdmin)
+def publicar_contenido_producto(
+    slug: str,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    """Publica el borrador actual en la página pública del producto."""
+    contenido = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == slug.strip().lower())
+        .first()
+    )
+    if contenido is None:
+        raise HTTPException(404, "Contenido de producto inexistente")
+    if not contenido.borrador:
+        raise HTTPException(422, "El borrador está vacío")
+    contenido.publicado = deepcopy(contenido.borrador)
+    contenido.estado = "publicado"
+    sesion.commit()
+    sesion.refresh(contenido)
+    return contenido
+
+
+@router.post("/contenido-productos/{slug}/despublicar", response_model=ContenidoProductoAdmin)
+def despublicar_contenido_producto(
+    slug: str,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    """Vuelve a borrador sin perder el contenido publicado como respaldo."""
+    contenido = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == slug.strip().lower())
+        .first()
+    )
+    if contenido is None:
+        raise HTTPException(404, "Contenido de producto inexistente")
+    contenido.estado = "borrador"
+    sesion.commit()
+    sesion.refresh(contenido)
+    return contenido
 
 
 # --------------------------------------------------------------------- chatbot

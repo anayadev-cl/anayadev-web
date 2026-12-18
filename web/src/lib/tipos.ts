@@ -46,6 +46,7 @@ export interface Producto {
   url: string | null
   muestra_planes: boolean
   demo_url: string | null
+  contenido?: ContenidoCalenzia | null
   orden: number
   visible: boolean
 }
@@ -54,6 +55,100 @@ export interface ContenidoPublico {
   secciones: Seccion[]
   productos: Producto[]
   ajustes: Record<string, string>
+}
+
+export interface BloqueTexto {
+  titulo: string
+  texto: string
+}
+
+export interface ItemAsistente {
+  titulo: string
+  texto: string
+}
+
+export interface AsistenteCalenzia {
+  titulo: string
+  introduccion: string
+  items: ItemAsistente[]
+}
+
+export interface CupoPlan {
+  etiqueta: string
+  cantidad: number
+}
+
+export interface PlanCalenzia {
+  codigo: string
+  nombre: string
+  precio_clp: number
+  descripcion: string
+  cta_beta: string
+  cta_checkout: string
+  cupos: CupoPlan[]
+}
+
+export interface OpcionBolsa {
+  cantidad: number
+  precio_clp: number
+}
+
+export interface BolsaExtra {
+  etiqueta: string
+  opciones: OpcionBolsa[]
+}
+
+export interface PlanesCalenzia {
+  titulo: string
+  subtitulo: string
+  nota: string
+  planes: PlanCalenzia[]
+  bolsas_titulo: string
+  bolsas_nota: string
+  bolsas: BolsaExtra[]
+}
+
+export interface EnlaceLegal {
+  texto: string
+  href: string
+}
+
+export interface PrivacidadCalenzia {
+  titulo: string
+  texto: string
+  enlaces: EnlaceLegal[]
+}
+
+/** Contenido editable de la página de Calenzia (CMS → Contenido Calenzia). */
+export interface ContenidoCalenzia {
+  que_es: BloqueTexto
+  asistente: AsistenteCalenzia
+  planes: PlanesCalenzia
+  whatsapp: BloqueTexto
+  privacidad: PrivacidadCalenzia
+}
+
+export interface ContenidoProductoAdmin {
+  id: number
+  producto_slug: string
+  estado: 'borrador' | 'publicado'
+  borrador: ContenidoCalenzia
+  publicado: ContenidoCalenzia | null
+  actualizado_en: string
+}
+
+export interface SolicitudBetaAdmin {
+  id: number
+  nombre: string
+  negocio: string
+  rubro: string
+  comuna: string
+  correo: string
+  telefono: string
+  personas_atienden: number
+  usa_whatsapp: boolean
+  leido: boolean
+  creado_en: string
 }
 
 export interface MensajeContacto {

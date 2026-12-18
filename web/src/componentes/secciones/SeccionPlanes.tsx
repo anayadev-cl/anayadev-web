@@ -10,6 +10,7 @@ import type {
 
 interface SeccionPlanesProps {
   seccion: Seccion
+  modoVenta?: 'beta' | 'checkout'
 }
 
 const MONEDA_CL = {
@@ -66,14 +67,20 @@ function TarjetaPlan({
   destacado,
   incluye,
   todoBasico,
+  modoVenta,
 }: {
   plan: PlanPresetPublico
   destacado: boolean
   incluye: PlanFuncionPublica[]
   todoBasico: boolean
+  modoVenta: 'beta' | 'checkout'
 }) {
   const desde = desdeDe(plan)
   const cupos = cuposDe(plan)
+  const enBeta = modoVenta !== 'checkout'
+  const hrefCompra = enBeta
+    ? `/solicitar-acceso?plan=${encodeURIComponent(plan.codigo)}`
+    : `/comprar?plan=${encodeURIComponent(plan.codigo)}`
 
   return (
     <article
@@ -129,19 +136,20 @@ function TarjetaPlan({
       )}
 
       <a
-        href={`/comprar?plan=${plan.codigo}`}
+        href={hrefCompra}
         className="mt-6 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violeta via-electrica to-cian px-5 py-3 text-sm font-semibold text-blanco transition-all hover:shadow-[0_0_30px_-8px_rgba(0,223,240,0.6)]"
       >
-        Ver {plan.nombre} y comprar
+        {enBeta ? 'Solicitar acceso a la beta' : `Ver ${plan.nombre} y comprar`}
         <span aria-hidden>→</span>
       </a>
     </article>
   )
 }
 
-export function SeccionPlanes({ seccion }: SeccionPlanesProps) {
+export function SeccionPlanes({ seccion, modoVenta = 'checkout' }: SeccionPlanesProps) {
   const [catalogo, setCatalogo] = useState<PlanCatalogoPublico | null>(null)
   const [error, setError] = useState(false)
+  const enBeta = modoVenta !== 'checkout'
 
   useEffect(() => {
     let activo = true
@@ -192,10 +200,10 @@ export function SeccionPlanes({ seccion }: SeccionPlanesProps) {
               checkout.
             </p>
             <a
-              href="/comprar"
+              href={enBeta ? '/solicitar-acceso' : '/comprar'}
               className="mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violeta via-electrica to-cian px-5 py-2.5 text-sm font-semibold text-blanco transition-all hover:shadow-[0_0_30px_-8px_rgba(0,223,240,0.6)]"
             >
-              Ver planes y comprar
+              {enBeta ? 'Solicitar acceso a la beta' : 'Ver planes y comprar'}
               <span aria-hidden>→</span>
             </a>
           </div>
@@ -227,6 +235,7 @@ export function SeccionPlanes({ seccion }: SeccionPlanesProps) {
                   destacado={false}
                   incluye={base}
                   todoBasico={false}
+                  modoVenta={modoVenta}
                 />
               )}
               {premium && (
@@ -235,6 +244,7 @@ export function SeccionPlanes({ seccion }: SeccionPlanesProps) {
                   destacado
                   incluye={addons}
                   todoBasico
+                  modoVenta={modoVenta}
                 />
               )}
             </div>
@@ -248,10 +258,10 @@ export function SeccionPlanes({ seccion }: SeccionPlanesProps) {
                   </p>
                 </div>
                 <a
-                  href="/comprar?plan=personalizado"
+                  href={enBeta ? '/solicitar-acceso' : '/comprar?plan=personalizado'}
                   className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-cian/40 bg-cian/5 px-5 py-2.5 text-sm font-semibold text-cian transition-colors hover:border-cian/60 hover:bg-cian/10"
                 >
-                  Armar mi plan
+                  {enBeta ? 'Solicitar acceso a la beta' : 'Armar mi plan'}
                   <span aria-hidden>→</span>
                 </a>
               </div>

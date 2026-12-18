@@ -2,6 +2,60 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-18 — Sitio listo para la beta de Calenzia
+
+La rama `feat/sitio-beta-calenzia` deja el sitio listo para invitar negocios a
+la beta: contenido de Calenzia editable en el CMS (borrador hasta publicar),
+modo de venta `beta` con formulario de solicitud, correo por Resend y Caddy
+con 301 de `www.anayadev.cl`.
+
+### Entregables
+- `ContenidoProducto` + endpoints admin (`GET/PUT /admin/contenido-productos/{slug}`,
+  `/publicar`, `/despublicar`) y `contenido` publicado en `/publico/contenido`.
+  Seed idempotente crea el borrador de Calenzia (`plan` Básico/Premium, cupos,
+  bolsas extra, asistente, WhatsApp y privacidad con enlaces legales) sin
+  sobrescribir contenido existente.
+- `PanelContenidoCalenzia` en `/admin`: edita todo el contenido y publica
+  aparte; `ContenidoCalenzia` renderiza en `/calenzia` (con `SeccionPlanes`
+  como fallback mientras no haya contenido publicado).
+- Ajuste `calenzia_modo_venta` (`beta` por defecto | `checkout`), expuesto en
+  `/publico/contenido`, editable en **Ajustes → Venta de Calenzia**. En beta
+  los CTAs van a `/solicitar-acceso`; `/comprar` redirige al formulario.
+- `SolicitudBeta` + `POST /publico/beta` (rate limit 5/10 min + honeypot),
+  `enviar_correo_beta`, tab **Solicitudes beta** en el admin y
+  `PaginaSolicitudBeta` en `/solicitar-acceso`.
+- `correo.py`: Resend vía `ANAYADEV_RESEND_API_KEY`, remitente
+  `contacto@anayadev.cl`; contacto y beta notifican a `contacto@anayadev.cl`
+  y el registro queda guardado en el CMS aunque el envío falle.
+- `Caddyfile` con 301 `www.anayadev.cl` → `anayadev.cl`; `docs/deploy.md` con
+  despliegue, variables nuevas (solo nombres), configuración del checkout,
+  revocación/reemplazo del PAT por uno fine-grained de solo lectura y
+  rollback.
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest` | **18 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` (tsc + vite) | OK (`index-C10NDMEx.js`) |
+| Seed SQLite nueva | borrador de Calenzia, `calenzia_modo_venta=beta`, contenido sin publicar |
+| Smoke local | publicar → `/calenzia` muestra contenido; envío beta → éxito y registro en admin |
+| Capturas Playwright | `/calenzia` y `/solicitar-acceso` en escritorio y celular en `docs/capturas/` |
+
+### Decisiones tácticas
+- El contenido de Calenzia vive en una tabla propia (`contenido_productos`)
+  con `borrador` y `publicado` separados: editar el borrador no cambia el
+  sitio público hasta pulsar **Publicar cambios**.
+- El seed nunca pisa datos existentes; si encuentra un `ContenidoProducto`
+  distinto, conserva el del CMS y registra las diferencias en el log.
+- Rate limit en memoria (mismo módulo `limites.py` del contacto) + honeypot
+  en el formulario beta; sin captcha externo.
+- `calenzia_modo_venta` queda en `beta`; el flujo checkout se conserva
+  intacto y documentado, sin activarlo.
+- El checkout sigue usando `POST /api/v1/publico/onboarding/comprar` con
+  `X-Webhook-Secret`; no se cambió el contrato.
+
 ## 2026-10-18 — Vitrina de planes: acceso a Personalizado + espaciado compacto
 
 La vitrina de planes de la página de producto ahora ofrece **Personalizado** junto a Básico/Premium, y la página queda más compacta verticalmente. El checkout conserva el invariante y el cero cálculo de precios.

@@ -1,6 +1,8 @@
 import type {
   ChatbotRespuestaApi,
   Compra,
+  ContenidoCalenzia,
+  ContenidoProductoAdmin,
   ContenidoPublico,
   MensajeContacto,
   MetodoPagoAdmin,
@@ -16,6 +18,7 @@ import type {
   ReglaChatbot,
   RubroCheckout,
   Seccion,
+  SolicitudBetaAdmin,
   SolicitudLanding,
 } from './tipos'
 
@@ -60,6 +63,24 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ nombre, correo, mensaje }),
     }),
+
+  solicitarBeta: async (cuerpo: {
+    nombre: string
+    negocio: string
+    rubro: string
+    comuna: string
+    correo: string
+    telefono: string
+    personas_atienden: number
+    usa_whatsapp: boolean
+    sitio_web?: string
+  }): Promise<{ estado: string; id: number }> =>
+    (
+      await pedir('/api/v1/publico/beta', {
+        method: 'POST',
+        body: JSON.stringify(cuerpo),
+      })
+    ).json(),
 
   chatbot: async (mensaje: string): Promise<ChatbotRespuestaApi> =>
     (await pedir('/api/v1/publico/chatbot', {
@@ -270,6 +291,48 @@ export const api = {
       })).json(),
     eliminar: async (id: number) => {
       await pedir(`/api/v1/admin/mensajes/${id}`, { method: 'DELETE' })
+    },
+  },
+
+  contenidoProducto: {
+    obtener: async (slug: string): Promise<ContenidoProductoAdmin> =>
+      (await pedir(`/api/v1/admin/contenido-productos/${encodeURIComponent(slug)}`)).json(),
+    guardar: async (
+      slug: string,
+      borrador: ContenidoCalenzia,
+    ): Promise<ContenidoProductoAdmin> =>
+      (
+        await pedir(`/api/v1/admin/contenido-productos/${encodeURIComponent(slug)}`, {
+          method: 'PUT',
+          body: JSON.stringify({ borrador }),
+        })
+      ).json(),
+    publicar: async (slug: string): Promise<ContenidoProductoAdmin> =>
+      (
+        await pedir(
+          `/api/v1/admin/contenido-productos/${encodeURIComponent(slug)}/publicar`,
+          { method: 'POST' },
+        )
+      ).json(),
+    despublicar: async (slug: string): Promise<ContenidoProductoAdmin> =>
+      (
+        await pedir(
+          `/api/v1/admin/contenido-productos/${encodeURIComponent(slug)}/despublicar`,
+          { method: 'POST' },
+        )
+      ).json(),
+  },
+
+  solicitudesBeta: {
+    listar: async (): Promise<SolicitudBetaAdmin[]> =>
+      (await pedir('/api/v1/admin/solicitudes-beta')).json(),
+    marcarLeido: async (id: number, leido: boolean): Promise<SolicitudBetaAdmin> =>
+      (await pedir(`/api/v1/admin/solicitudes-beta/${id}/leido`, {
+        method: 'PATCH',
+        body: JSON.stringify({ leido }),
+      })).json(),
+    eliminar: async (id: number) => {
+      await pedir(`/api/v1/admin/solicitudes-beta/${id}`, { method: 'DELETE' })
     },
   },
 

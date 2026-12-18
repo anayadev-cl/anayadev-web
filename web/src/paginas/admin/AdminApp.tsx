@@ -3,20 +3,34 @@ import { Marca } from '../../componentes/Marca'
 import { api, getToken, setToken } from '../../lib/api'
 import { Login } from './Login'
 import { PanelAjustes } from './PanelAjustes'
+import { PanelBeta } from './PanelBeta'
 import { PanelChatbot } from './PanelChatbot'
 import { PanelCompras } from './PanelCompras'
+import { PanelContenidoCalenzia } from './PanelContenidoCalenzia'
 import { PanelMedios } from './PanelMedios'
 import { PanelMensajes } from './PanelMensajes'
 import { PanelPagos } from './PanelPagos'
 import { PanelProductos } from './PanelProductos'
 import { PanelSecciones } from './PanelSecciones'
 
-type Pestana = 'secciones' | 'productos' | 'mensajes' | 'compras' | 'pagos' | 'chatbot' | 'ajustes' | 'medios'
+type Pestana =
+  | 'secciones'
+  | 'productos'
+  | 'contenido'
+  | 'mensajes'
+  | 'beta'
+  | 'compras'
+  | 'pagos'
+  | 'chatbot'
+  | 'ajustes'
+  | 'medios'
 
 const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: 'secciones', etiqueta: 'Secciones' },
   { id: 'productos', etiqueta: 'Productos' },
+  { id: 'contenido', etiqueta: 'Contenido Calenzia' },
   { id: 'mensajes', etiqueta: 'Mensajes' },
+  { id: 'beta', etiqueta: 'Solicitudes beta' },
   { id: 'compras', etiqueta: 'Compras' },
   { id: 'pagos', etiqueta: 'Pagos' },
   { id: 'chatbot', etiqueta: 'Chatbot' },
@@ -28,6 +42,7 @@ export function AdminApp() {
   const [logueado, setLogueado] = useState(() => getToken() !== null)
   const [pestana, setPestana] = useState<Pestana>('secciones')
   const [noLeidos, setNoLeidos] = useState(0)
+  const [noLeidosBeta, setNoLeidosBeta] = useState(0)
 
   const refrescarNoLeidos = useCallback(async () => {
     try {
@@ -35,6 +50,12 @@ export function AdminApp() {
       setNoLeidos(lista.filter((m) => !m.leido).length)
     } catch {
       /* el tab de mensajes muestra el error si algo falla */
+    }
+    try {
+      const listaBeta = await api.solicitudesBeta.listar()
+      setNoLeidosBeta(listaBeta.filter((s) => !s.leido).length)
+    } catch {
+      /* el tab de beta muestra el error si algo falla */
     }
   }, [])
 
@@ -98,6 +119,11 @@ export function AdminApp() {
                     {noLeidos}
                   </span>
                 )}
+                {id === 'beta' && noLeidosBeta > 0 && (
+                  <span className="absolute -top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gradient-to-r from-violeta to-cian px-1 text-[10px] font-bold text-blanco">
+                    {noLeidosBeta}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -107,10 +133,18 @@ export function AdminApp() {
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         {pestana === 'secciones' && <PanelSecciones />}
         {pestana === 'productos' && <PanelProductos />}
+        {pestana === 'contenido' && <PanelContenidoCalenzia />}
         {pestana === 'mensajes' && (
           <PanelMensajes
             alCambiarNoLeidos={(cantidad) => {
               setNoLeidos(cantidad)
+            }}
+          />
+        )}
+        {pestana === 'beta' && (
+          <PanelBeta
+            alCambiarNoLeidos={(cantidad) => {
+              setNoLeidosBeta(cantidad)
             }}
           />
         )}

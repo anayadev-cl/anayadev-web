@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Chatbot } from '../componentes/Chatbot'
+import { ContenidoCalenzia } from '../componentes/ContenidoCalenzia'
 import { FondoCircuito } from '../componentes/FondoCircuito'
 import { Marca } from '../componentes/Marca'
 import { PiePagina } from '../componentes/PiePagina'
@@ -98,6 +99,8 @@ export function PaginaProducto() {
 
   const estado =
     ESTADOS_PRODUCTO[producto.estado] ?? ESTADOS_PRODUCTO.proximamente
+  const modoVenta =
+    contenido?.ajustes.calenzia_modo_venta === 'checkout' ? 'checkout' : 'beta'
   const seccionPlanes: Seccion = {
     id: 0,
     slug: 'planes',
@@ -186,18 +189,24 @@ export function PaginaProducto() {
           </div>
         </section>
 
-        {producto.muestra_planes && <SeccionPlanes seccion={seccionPlanes} />}
+        {producto.contenido ? (
+          <ContenidoCalenzia contenido={producto.contenido} modoVenta={modoVenta} />
+        ) : (
+          producto.muestra_planes && (
+            <SeccionPlanes seccion={seccionPlanes} modoVenta={modoVenta} />
+          )
+        )}
       </main>
 
       <PiePagina contenido={contenido} />
       <Chatbot />
 
-      {producto.muestra_planes && producto.estado === 'activo' && (
+      {producto.estado === 'activo' && (producto.contenido || producto.muestra_planes) && (
         <a
-          href="/comprar"
-          className="fixed bottom-5 left-5 z-40 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violeta via-electrica to-cian px-6 py-3 text-sm font-semibold text-blanco shadow-[0_0_34px_-8px_rgba(0,223,240,0.7)] transition-transform hover:scale-105"
+          href={modoVenta === 'beta' ? '/solicitar-acceso' : '/comprar'}
+          className="fixed bottom-5 left-5 z-40 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violeta via-electrica to-cian px-5 py-3 text-sm font-semibold text-blanco shadow-[0_0_34px_-8px_rgba(0,223,240,0.7)] transition-transform hover:scale-105 sm:px-6"
         >
-          Comprar
+          {modoVenta === 'beta' ? 'Solicitar acceso' : 'Comprar'}
           <span aria-hidden>→</span>
         </a>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { FondoCircuito } from '../componentes/FondoCircuito'
 import { Marca } from '../componentes/Marca'
 import { api } from '../lib/api'
@@ -115,6 +116,41 @@ function leerHandoff(): {
 }
 
 export function PaginaCompra() {
+  const [modo, setModo] = useState<'cargando' | 'beta' | 'checkout'>('cargando')
+
+  useEffect(() => {
+    let activo = true
+    api
+      .contenidoPublico()
+      .then((datos) => {
+        if (!activo) return
+        setModo(datos.ajustes.calenzia_modo_venta === 'checkout' ? 'checkout' : 'beta')
+      })
+      .catch(() => {
+        if (activo) setModo('beta')
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
+  if (modo === 'cargando') {
+    return (
+      <div className="relative min-h-screen">
+        <FondoCircuito />
+        <p className="mx-auto max-w-3xl px-4 py-24 text-center text-sm text-bruma">
+          Cargando…
+        </p>
+      </div>
+    )
+  }
+  if (modo === 'beta') {
+    return <Navigate to="/solicitar-acceso" replace />
+  }
+  return <PaginaCompraCheckout />
+}
+
+function PaginaCompraCheckout() {
   const handoff = useMemo(leerHandoff, [])
 
   const [rubros, setRubros] = useState<Rubro[]>([])

@@ -1,9 +1,11 @@
 """Envío de correos transaccionales del sitio.
 
-En desarrollo (sin SMTP ni clave Resend configurados) el correo se registra
-en el log; en producción basta configurar las variables ANAYADEV_SMTP_* del
-`.env`. Si el puerto SMTP está bloqueado (ej. firewall del droplet), se usa
-la API HTTP de Resend con la clave de `ANAYADEV_SMTP_CLAVE` (claves `re_…`).
+El envío principal es la API HTTP de Resend (clave `ANAYADEV_RESEND_API_KEY`,
+remitente `contacto@anayadev.cl`; el dominio `anayadev.cl` está verificado).
+El fallback SMTP (`ANAYADEV_SMTP_*`) queda disponible para desarrollo o si
+algún entorno todavía lo usa. Sin ninguno de los dos, el correo se registra en
+el log y la función devuelve `False`: el formulario de contacto y la beta
+guardan su registro en el CMS aunque el correo falle.
 
 R-CORREO (2026-09-28): los correos pasan de texto plano a HTML con el layout
 de marca (`correo_layout.py`, port del chrome de Calenzia). Todo envío lleva
@@ -27,10 +29,19 @@ log = logging.getLogger("anayadev.correo")
 # Dirección de contacto/remitente de los correos transaccionales del sitio.
 # El dominio raíz `anayadev.cl` es el verificado en Resend (Calenzia ya envía
 # desde notificaciones@/invitaciones@/seguridad@anayadev.cl), así que
-# `contacto@anayadev.cl` puede ser el From directo. Va además como Reply-To
-# para que el destinatario responda a una casilla real (antes se usaba el
-# gmail de `ANAYADEV_EMAIL_DESTINO`, que no es una dirección @anayadev.cl).
+# `contacto@anayadev.cl` es el From directo. Va además como Reply-To
+# para que el destinatario responda a una casilla real.
 EMAIL_CONTACTO = "contacto@anayadev.cl"
+RESEND_API_URL = "https://api.resend.com/emails"
+
+
+def _clave_resend() -> str:
+    """API key de Resend: variable nueva o, por compatibilidad, SMTP_CLAVE `re_…`."""
+    nueva = (ajustes.resend_api_key or "").strip()
+    if nueva.startswith("re_"):
+        return nueva
+    legada = (ajustes.smtp_clave or "").strip()
+    return legada if legada.startswith("re_") else ""
 
 
 def _enviar_por_resend(
@@ -41,8 +52,8 @@ def _enviar_por_resend(
     reply_to: str | None = None,
 ) -> bool:
     """Envía vía la API HTTP de Resend (https://resend.com/docs/api-reference/emails/send-email)."""
-    clave = (ajustes.smtp_clave or "").strip()
-    if not clave.startswith("re_"):
+    clave = _clave_resend()
+    if not clave:
         return False
     datos: dict = {
         "from": formataddr((ajustes.email_nombre, EMAIL_CONTACTO)),
@@ -54,7 +65,7 @@ def _enviar_por_resend(
     if reply_to:
         datos["reply_to"] = reply_to
     peticion = urllib.request.Request(
-        "https://api.resend.com/emails",
+        RESEND_API_URL,
         data=json.dumps(datos).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {clave}",
@@ -77,20 +88,15 @@ def _enviar_por_resend(
         return False
 
 
-def _enviar(
+def _enviar_por_smtp(
     asunto: str,
     cuerpo_html: str,
     cuerpo_texto: str,
-    destino: str | None = None,
+    destinatario: str,
     reply_to: str | None = None,
 ) -> bool:
-    destinatario = destino or ajustes.email_destino
     if not ajustes.smtp_host:
-        if _enviar_por_resend(asunto, cuerpo_html, cuerpo_texto, destinatario, reply_to):
-            return True
-        log.info("[CORREO %s] SMTP sin configurar — mensaje registrado:\n%s", asunto, cuerpo_texto)
         return False
-
     remitente = EMAIL_CONTACTO
     correo_mime = MIMEMultipart("alternative")
     correo_mime["Subject"] = asunto
@@ -111,7 +117,29 @@ def _enviar(
         return True
     except Exception:
         log.exception("No se pudo enviar el correo %s por SMTP", asunto)
-        return _enviar_por_resend(asunto, cuerpo_html, cuerpo_texto, destinatario, reply_to)
+        return False
+
+
+def _enviar(
+    asunto: str,
+    cuerpo_html: str,
+    cuerpo_texto: str,
+    destino: str | None = None,
+    reply_to: str | None = None,
+) -> bool:
+    destinatario = destino or ajustes.email_destino or EMAIL_CONTACTO
+    if _clave_resend():
+        if _enviar_por_resend(asunto, cuerpo_html, cuerpo_texto, destinatario, reply_to):
+            return True
+    if ajustes.smtp_host:
+        if _enviar_por_smtp(asunto, cuerpo_html, cuerpo_texto, destinatario, reply_to):
+            return True
+    log.info(
+        "[CORREO %s] Sin proveedor configurado o envío fallido — mensaje registrado:\n%s",
+        asunto,
+        cuerpo_texto,
+    )
+    return False
 
 
 def _enviar_con_layout(
@@ -165,7 +193,32 @@ def enviar_correo_contacto(nombre: str, correo: str, mensaje: str) -> bool:
     return _enviar_con_layout(
         f"[anayadev.cl] Mensaje de {nombre}",
         cuerpo_texto,
+        destino=EMAIL_CONTACTO,
         reply_to=correo,
+    )
+
+
+def enviar_correo_beta(solicitud) -> bool:
+    """Notifica a contacto@anayadev.cl una solicitud de acceso a la beta."""
+    usa_whatsapp = "Sí" if bool(solicitud.usa_whatsapp) else "No"
+    cuerpo_texto = (
+        "Nueva solicitud de acceso a la beta de Calenzia\n"
+        "------------------------------------------------\n\n"
+        f"Nombre: {solicitud.nombre}\n"
+        f"Negocio: {solicitud.negocio}\n"
+        f"Rubro: {solicitud.rubro}\n"
+        f"Comuna: {solicitud.comuna}\n"
+        f"Correo: {solicitud.correo}\n"
+        f"Teléfono: {solicitud.telefono}\n"
+        f"Personas que atienden: {solicitud.personas_atienden}\n"
+        f"Usa WhatsApp: {usa_whatsapp}\n\n"
+        "La solicitud quedó guardada en el panel del CMS (Solicitudes beta).\n"
+    )
+    return _enviar_con_layout(
+        f"[anayadev.cl] Solicitud beta: {solicitud.negocio}",
+        cuerpo_texto,
+        destino=EMAIL_CONTACTO,
+        reply_to=solicitud.correo,
     )
 
 

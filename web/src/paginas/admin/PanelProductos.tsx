@@ -12,6 +12,7 @@ const ESTADOS = [
 
 const SLUGS_RESERVADOS = [
   'comprar',
+  'solicitar-acceso',
   'mi-solicitud',
   'privacidad',
   'terminos',
