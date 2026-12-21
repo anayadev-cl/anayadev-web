@@ -73,7 +73,11 @@ class MensajeContacto(Base):
 
 
 class RespuestaChatbot(Base):
-    """Regla de respuestas del chatbot: palabras clave → respuesta."""
+    """Regla de respuestas del chatbot: palabras clave → respuesta.
+
+    `borrador_respuesta` / `borrador_sugerencias` guardan una versión propuesta
+    que no se muestra en el chat público hasta publicarla desde el CMS.
+    """
 
     __tablename__ = "chatbot_respuestas"
 
@@ -83,6 +87,8 @@ class RespuestaChatbot(Base):
     sugerencias = Column(JSON, default=list)
     orden = Column(Integer, default=0)
     activo = Column(Boolean, default=True)
+    borrador_respuesta = Column(Text, nullable=True)
+    borrador_sugerencias = Column(JSON, nullable=True)
 
 
 class ModuloCheckout(Base):

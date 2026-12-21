@@ -178,11 +178,17 @@ deben aparecer en la respuesta pública.
 
 3. **CMS:** entra a `https://anayadev.cl/admin`, revisa
    **Contenido Calenzia → Borrador**, edita si hace falta y recién entonces
-   pulsa **Publicar cambios**. En **Ajustes → Venta de Calenzia** revisa que
-   **Modo de venta de Calenzia** esté en `beta`; en modo beta los botones de
-   compra llevan a `/solicitar-acceso` y `/comprar` redirige al mismo
-   formulario. Cuando publiques, la página `/calenzia` muestra el contenido y
-   los enlaces a `/privacidad` y `/terminos`.
+   pulsa **Publicar cambios**. El borrador incluye la portada (sello “Beta por
+   invitación”, descripción y viñetas), planes con la línea de beta y `+ IVA`,
+   bolsas extra, WhatsApp y privacidad. En **Chatbot**, las reglas #2, #3 y #4
+   traen un **borrador propuesto** que puedes revisar y publicar con
+   **Publicar borrador** (no cambia el chat público hasta publicarlo). En
+   **Ajustes → Venta de Calenzia** revisa que **Modo de venta de Calenzia**
+   esté en `beta`; en modo beta los botones de compra llevan a
+   `/solicitar-acceso` y `/comprar` redirige al mismo formulario. Cuando
+   publiques, la página `/calenzia` muestra el contenido y los enlaces a
+   `/privacidad` y `/terminos`. El párrafo propuesto para que `/privacidad`
+   mencione el formulario beta está en `docs/textos-propuestos.md`.
 
 4. **Formulario beta:** abre `https://anayadev.cl/solicitar-acceso`, envía una
    solicitud de prueba y confirma que:

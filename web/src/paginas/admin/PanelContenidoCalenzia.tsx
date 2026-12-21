@@ -122,6 +122,8 @@ export function PanelContenidoCalenzia() {
     return <p className="text-sm text-bruma">No hay contenido de Calenzia.</p>
   }
 
+  const hero = contenido.hero ?? { sello: '', descripcion: '', caracteristicas: [] }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -153,24 +155,48 @@ export function PanelContenidoCalenzia() {
       )}
 
       <div className="tarjeta-vidrio space-y-5 rounded-2xl p-5">
-        <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-bruma/70">
-          Qué es Calenzia
-        </h2>
-        <Campo etiqueta="Título">
+        <div>
+          <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-bruma/70">
+            Portada (presentación de Calenzia)
+          </h2>
+          <p className="mt-1 text-xs text-bruma/60">
+            Reemplaza la descripción y las viñetas superiores de la página. La
+            página se presenta una sola vez con este bloque.
+          </p>
+        </div>
+        <Campo etiqueta="Sello (ej. Beta por invitación)">
           <input
             className={entradaClase}
-            value={contenido.que_es.titulo}
+            value={hero.sello}
             onChange={(e) =>
-              actualizar((c) => ({ ...c, que_es: { ...c.que_es, titulo: e.target.value } }))
+              actualizar((c) => ({
+                ...c,
+                hero: { ...hero, sello: e.target.value },
+              }))
             }
           />
         </Campo>
-        <Campo etiqueta="Texto">
+        <Campo etiqueta="Descripción">
           <textarea
             className={`${entradaClase} min-h-24 resize-y`}
-            value={contenido.que_es.texto}
+            value={hero.descripcion}
             onChange={(e) =>
-              actualizar((c) => ({ ...c, que_es: { ...c.que_es, texto: e.target.value } }))
+              actualizar((c) => ({
+                ...c,
+                hero: { ...hero, descripcion: e.target.value },
+              }))
+            }
+          />
+        </Campo>
+        <Campo etiqueta="Viñetas (una por línea)">
+          <textarea
+            className={`${entradaClase} min-h-28 resize-y`}
+            value={hero.caracteristicas.join('\n')}
+            onChange={(e) =>
+              actualizar((c) => ({
+                ...c,
+                hero: { ...hero, caracteristicas: e.target.value.split('\n') },
+              }))
             }
           />
         </Campo>
@@ -294,18 +320,32 @@ export function PanelContenidoCalenzia() {
               }
             />
           </Campo>
-          <Campo etiqueta="Nota bajo los planes">
+          <Campo etiqueta="Impuestos (ej. + IVA)">
             <input
               className={entradaClase}
-              value={contenido.planes.nota}
+              value={contenido.planes.impuestos ?? ''}
               onChange={(e) =>
                 actualizar((c) => ({
                   ...c,
-                  planes: { ...c.planes, nota: e.target.value },
+                  planes: { ...c.planes, impuestos: e.target.value },
                 }))
               }
             />
           </Campo>
+          <div className="sm:col-span-2">
+            <Campo etiqueta="Línea de beta (debajo del título)">
+              <input
+                className={entradaClase}
+                value={contenido.planes.linea_beta ?? ''}
+                onChange={(e) =>
+                  actualizar((c) => ({
+                    ...c,
+                    planes: { ...c.planes, linea_beta: e.target.value },
+                  }))
+                }
+              />
+            </Campo>
+          </div>
           <div className="sm:col-span-2">
             <Campo etiqueta="Subtítulo">
               <textarea
@@ -320,6 +360,18 @@ export function PanelContenidoCalenzia() {
               />
             </Campo>
           </div>
+          <Campo etiqueta="Nota bajo los planes">
+            <input
+              className={entradaClase}
+              value={contenido.planes.nota}
+              onChange={(e) =>
+                actualizar((c) => ({
+                  ...c,
+                  planes: { ...c.planes, nota: e.target.value },
+                }))
+              }
+            />
+          </Campo>
         </div>
 
         <div className="space-y-4">

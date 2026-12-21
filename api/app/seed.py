@@ -203,6 +203,64 @@ SECCIONES_INICIALES = [
     },
 ]
 
+# Borradores nuevos de las reglas #2, #3 y #4 del chatbot (orden 1, 2 y 3).
+# No se publican solos: Elie los revisa y publica desde /admin → Chatbot.
+BORRADORES_CHATBOT = {
+    1: {
+        "respuesta": (
+            "Calenzia es una agenda online para negocios de servicios en Chile, "
+            "con un asistente de IA que agenda por la web y por WhatsApp, 24/7. "
+            "Estamos en beta por invitación y durante la beta el acceso es sin "
+            "costo.\n\n"
+            "Si quieres postular a un cupo, completa el formulario en "
+            "/solicitar-acceso y te contactamos."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Cuánto cuesta después de la beta?",
+            "¿Qué planes tiene?",
+        ],
+    },
+    2: {
+        "respuesta": (
+            "Durante la beta el acceso a Calenzia es sin costo: no hay compra ni "
+            "pago en línea. Puedes solicitar acceso en /solicitar-acceso y te "
+            "contactamos para coordinar tu cupo.\n\n"
+            "Cuando termine la beta, los planes serán por persona que atiende: "
+            "Básico $9.900/mes y Premium $17.900/mes, + IVA. Estos serán los "
+            "precios al lanzamiento. El Básico incluye 100 Reservas IA, 20 "
+            "informes, 10 campañas, 30 presupuestos y 5 imágenes por persona al "
+            "mes; Premium incluye 250 Reservas IA, 60 informes, 30 campañas, 100 "
+            "presupuestos y 15 imágenes. También podrás sumar bolsas extra que no "
+            "vencen."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Qué planes tiene?",
+            "Hablar con una persona",
+        ],
+    },
+    3: {
+        "respuesta": (
+            "Calenzia tiene dos planes por persona que atiende: Básico "
+            "($9.900/mes, + IVA) con 100 Reservas IA, 20 informes, 10 campañas, "
+            "30 presupuestos y 5 imágenes; y Premium ($17.900/mes, + IVA) con 250 "
+            "Reservas IA, 60 informes, 30 campañas, 100 presupuestos y 15 "
+            "imágenes. Estos serán los precios al lanzamiento.\n\n"
+            "Si necesitas más, puedes sumar bolsas extra que no vencen: Reservas "
+            "IA de 100 ($7.900) o 500 ($29.900); informes de 10 ($1.200) o 30 "
+            "($3.000); campañas de 10 ($500) o 30 ($1.200); presupuestos de 25 "
+            "($900) o 100 ($3.000); e imágenes de 10 ($1.500) o 30 ($3.900).\n\n"
+            "Durante la beta el acceso es sin costo. Postula en /solicitar-acceso."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Qué es Calenzia?",
+            "Hablar con una persona",
+        ],
+    },
+}
+
 RESPUESTAS_CHATBOT_INICIALES = [
     {
         "palabras_clave": "hola, buenas, buenos dias, buenas tardes, hey",
@@ -445,14 +503,20 @@ PRODUCTOS_INICIALES = [
 # Contenido editable de la página de Calenzia. Se siembra como BORRADOR
 # (el endpoint público no lo muestra hasta que se publique desde /admin).
 CONTENIDO_CALENZIA_INICIAL = {
-    "que_es": {
-        "titulo": "Agenda online para tu negocio de servicios",
-        "texto": (
-            "Calenzia es una agenda online para negocios de servicios en Chile: "
-            "peluquerías, clínicas, centros de estética y otros equipos que "
-            "atienden por hora. Incluye un asistente de inteligencia artificial "
-            "que agenda por la web y por WhatsApp, 24/7."
+    "version": 2,
+    "hero": {
+        "sello": "Beta por invitación",
+        "descripcion": (
+            "Calenzia es una agenda online con un asistente de IA que agenda por "
+            "la web y por WhatsApp, 24/7. Está pensada para peluquerías, "
+            "clínicas, centros de estética y otros negocios de servicios en Chile."
         ),
+        "caracteristicas": [
+            "Agenda online con asistente de IA por la web y por WhatsApp, 24/7",
+            "Hecha para peluquerías, clínicas, centros de estética y negocios de servicios en Chile",
+            "Tus clientes reservan, reagendan o cancelan solos con el asistente",
+            "Tú mantienes el control: pausa el asistente y responde desde tu bandeja cuando quieras",
+        ],
     },
     "asistente": {
         "titulo": "Lo que hace tu asistente de IA",
@@ -505,11 +569,16 @@ CONTENIDO_CALENZIA_INICIAL = {
     },
     "planes": {
         "titulo": "Planes por persona que atiende",
+        "linea_beta": (
+            "Durante la beta el acceso es sin costo. Estos serán los precios al "
+            "lanzamiento."
+        ),
         "subtitulo": (
             "Eliges el plan según cuántas personas atienden en tu negocio. Los "
             "precios son en pesos chilenos, por persona, al mes."
         ),
-        "nota": "Cupos mensuales por persona.",
+        "impuestos": "+ IVA",
+        "nota": "Cupos mensuales por persona. Precios + IVA.",
         "planes": [
             {
                 "codigo": "basico",
@@ -551,7 +620,7 @@ CONTENIDO_CALENZIA_INICIAL = {
         "bolsas_titulo": "Bolsas extra que no vencen",
         "bolsas_nota": (
             "Si necesitas más, puedes sumar bolsas extra. No vencen: las usas "
-            "cuando las necesites."
+            "cuando las necesites. Precios + IVA."
         ),
         "bolsas": [
             {
@@ -619,6 +688,7 @@ def sembrar() -> None:
     sesion: Session = SesionLocal()
     try:
         columnas_nuevas = _asegurar_columnas_producto(sesion)
+        _asegurar_columnas_chatbot(sesion)
         _sembrar_usuario(sesion)
         _sembrar_ajustes(sesion)
         _sembrar_secciones(sesion)
@@ -627,6 +697,7 @@ def sembrar() -> None:
         if columnas_nuevas:
             _backfill_productos(sesion)
         _sembrar_chatbot(sesion)
+        _asegurar_borradores_chatbot(sesion)
         _sembrar_checkout_modulos(sesion)
         _sembrar_checkout_rubros(sesion)
         _sembrar_checkout_necesidades(sesion)
@@ -811,11 +882,56 @@ def _sembrar_productos(sesion: Session) -> None:
         sesion.add(Producto(**datos))
 
 
+def _asegurar_columnas_chatbot(sesion: Session) -> None:
+    """Agrega las columnas de borrador del chatbot en SQLite (idempotente)."""
+    columnas = {
+        fila[1]
+        for fila in sesion.execute(text("PRAGMA table_info(chatbot_respuestas)")).fetchall()
+    }
+    if not columnas:
+        return
+    if "borrador_respuesta" not in columnas:
+        sesion.execute(
+            text("ALTER TABLE chatbot_respuestas ADD COLUMN borrador_respuesta TEXT")
+        )
+    if "borrador_sugerencias" not in columnas:
+        sesion.execute(
+            text("ALTER TABLE chatbot_respuestas ADD COLUMN borrador_sugerencias JSON")
+        )
+
+
 def _sembrar_chatbot(sesion: Session) -> None:
     if sesion.query(RespuestaChatbot).count() > 0:
         return
     for orden, datos in enumerate(RESPUESTAS_CHATBOT_INICIALES):
-        sesion.add(RespuestaChatbot(**{**datos, "orden": orden}))
+        borrador = BORRADORES_CHATBOT.get(orden, {})
+        sesion.add(
+            RespuestaChatbot(
+                **{
+                    **datos,
+                    "orden": orden,
+                    "borrador_respuesta": borrador.get("respuesta"),
+                    "borrador_sugerencias": borrador.get("sugerencias"),
+                }
+            )
+        )
+
+
+def _asegurar_borradores_chatbot(sesion: Session) -> None:
+    """Carga los borradores propuestos en reglas #2, #3 y #4 si no tienen uno.
+
+    Nunca pisa la respuesta publicada ni un borrador ya guardado en el CMS.
+    """
+    for orden, borrador in BORRADORES_CHATBOT.items():
+        regla = (
+            sesion.query(RespuestaChatbot)
+            .filter(RespuestaChatbot.orden == orden)
+            .first()
+        )
+        if regla is None or regla.borrador_respuesta:
+            continue
+        regla.borrador_respuesta = borrador["respuesta"]
+        regla.borrador_sugerencias = borrador["sugerencias"]
 
 
 def _sembrar_checkout_modulos(sesion: Session) -> None:

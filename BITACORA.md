@@ -2,6 +2,54 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-21 — Ajustes de contenido para la beta (borradores)
+
+Ajustes pedidos tras revisar las capturas de `docs/capturas/`. Todo queda como
+borrador en el CMS; nada se publica automáticamente en el sitio.
+
+### Entregables
+- **Portada de Calenzia**: `ContenidoCalenzia` suma bloque `hero` (`sello`,
+  `descripcion`, `caracteristicas`) editable en `/admin` → Contenido Calenzia.
+  Seed nuevo trae “Beta por invitación”, texto de agenda online con asistente
+  IA web/WhatsApp y viñetas para dueños de negocio; se retira la sección
+  duplicada `que_es` (queda soportada solo por compatibilidad si no hay hero).
+- **Planes**: nuevos campos editables `linea_beta` (“Durante la beta el acceso
+  es sin costo. Estos serán los precios al lanzamiento.”) e `impuestos`
+  (`+ IVA`, alineado con la convención de precios de Calenzia). Se muestran
+  bajo el título, junto a `/mes` y en la nota de cupos/bolsas.
+- **Botón flotante**: se retira el FAB “Solicitar acceso” de `/calenzia`; los
+  CTA de planes siguen llevando a `/solicitar-acceso` en modo beta.
+- **Chatbot con borradores**: `RespuestaChatbot` suma `borrador_respuesta` y
+  `borrador_sugerencias` (ALTER idempotente en SQLite); seed carga borradores
+  nuevos para reglas orden 1, 2 y 3 (invitan a `/solicitar-acceso`, explican
+  Básico/Premium por persona, bolsas y beta sin costo) sin pisar borradores
+  existentes ni la respuesta publicada. `PanelChatbot` permite editar y
+  **Publicar borrador**; `POST /admin/chatbot/{id}/publicar` copia a público.
+- **Formulario beta**: correo del pie fijo en `contacto@anayadev.cl`;
+  “Política de Privacidad” con tilde. `/privacidad` aún no menciona el
+  formulario: párrafo propuesto en `docs/textos-propuestos.md`.
+- Capturas de `docs/capturas/` regeneradas en escritorio y celular.
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest` | **21 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` (tsc + vite) | OK (`index-eyP3niU_.js`) |
+| Smoke local | seed borrador; publicar en DB temporal; `/calenzia` sin duplicación ni FAB; formulario beta envía; chatbot con borradores |
+
+### Decisiones tácticas
+- Se elige **+ IVA** siguiendo la convención de la tabla comercial de Calenzia
+  (CLP/mes sin IVA, se muestra +IVA); queda editable en el CMS.
+- El `hero` viaja dentro del mismo borrador/publicado de `ContenidoCalenzia`:
+  la portada y el resto de la página se publican juntos.
+- Los borradores del chatbot no modifican la respuesta pública hasta pulsar
+  **Publicar borrador**; `_asegurar_borradores_chatbot` solo completa reglas
+  sin borrador.
+- No se edita `/privacidad` en este paso: el párrafo queda propuesto en
+  `docs/textos-propuestos.md` para revisión legal.
+
 ## 2026-12-18 — Sitio listo para la beta de Calenzia
 
 La rama `feat/sitio-beta-calenzia` deja el sitio listo para invitar negocios a

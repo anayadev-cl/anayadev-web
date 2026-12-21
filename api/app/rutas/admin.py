@@ -489,6 +489,27 @@ def actualizar_chatbot(
     return regla
 
 
+@router.post("/chatbot/{regla_id}/publicar", response_model=RespuestaChatbotAdmin)
+def publicar_borrador_chatbot(
+    regla_id: int,
+    sesion: Session = Depends(get_sesion),
+    _: Usuario = Depends(admin_actual),
+):
+    """Copia el borrador de una regla a la respuesta pública del chatbot."""
+    regla = sesion.get(RespuestaChatbot, regla_id)
+    if regla is None:
+        raise HTTPException(404, "Regla inexistente")
+    if not regla.borrador_respuesta:
+        raise HTTPException(422, "La regla no tiene borrador para publicar")
+    regla.respuesta = regla.borrador_respuesta
+    regla.sugerencias = regla.borrador_sugerencias or []
+    regla.borrador_respuesta = None
+    regla.borrador_sugerencias = None
+    sesion.commit()
+    sesion.refresh(regla)
+    return regla
+
+
 @router.delete("/chatbot/{regla_id}", status_code=204)
 def eliminar_chatbot(
     regla_id: int,

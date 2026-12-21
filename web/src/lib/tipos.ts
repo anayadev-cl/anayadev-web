@@ -62,6 +62,12 @@ export interface BloqueTexto {
   texto: string
 }
 
+export interface HeroCalenzia {
+  sello: string
+  descripcion: string
+  caracteristicas: string[]
+}
+
 export interface ItemAsistente {
   titulo: string
   texto: string
@@ -100,7 +106,9 @@ export interface BolsaExtra {
 
 export interface PlanesCalenzia {
   titulo: string
+  linea_beta: string
   subtitulo: string
+  impuestos: string
   nota: string
   planes: PlanCalenzia[]
   bolsas_titulo: string
@@ -121,7 +129,10 @@ export interface PrivacidadCalenzia {
 
 /** Contenido editable de la página de Calenzia (CMS → Contenido Calenzia). */
 export interface ContenidoCalenzia {
-  que_es: BloqueTexto
+  version?: number
+  hero?: HeroCalenzia
+  /** Compatibilidad con el borrador anterior; si hay hero no se muestra. */
+  que_es?: BloqueTexto | null
   asistente: AsistenteCalenzia
   planes: PlanesCalenzia
   whatsapp: BloqueTexto
@@ -172,6 +183,8 @@ export interface ReglaChatbot {
   sugerencias: string[]
   orden: number
   activo: boolean
+  borrador_respuesta: string | null
+  borrador_sugerencias: string[] | null
 }
 
 export interface ModuloCheckout {

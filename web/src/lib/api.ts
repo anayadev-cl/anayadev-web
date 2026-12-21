@@ -343,6 +343,8 @@ export const api = {
       (await pedir('/api/v1/admin/chatbot', { method: 'POST', body: JSON.stringify(cuerpo) })).json(),
     actualizar: async (id: number, cuerpo: Omit<ReglaChatbot, 'id'>): Promise<ReglaChatbot> =>
       (await pedir(`/api/v1/admin/chatbot/${id}`, { method: 'PUT', body: JSON.stringify(cuerpo) })).json(),
+    publicar: async (id: number): Promise<ReglaChatbot> =>
+      (await pedir(`/api/v1/admin/chatbot/${id}/publicar`, { method: 'POST' })).json(),
     eliminar: async (id: number) => {
       await pedir(`/api/v1/admin/chatbot/${id}`, { method: 'DELETE' })
     },

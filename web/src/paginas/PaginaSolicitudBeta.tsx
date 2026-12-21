@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { FondoCircuito } from '../componentes/FondoCircuito'
 import { Marca } from '../componentes/Marca'
 import { api } from '../lib/api'
+
+const EMAIL_CONTACTO = 'contacto@anayadev.cl'
 
 const entrada =
   'w-full rounded-xl border border-blanco/12 bg-abisal/80 px-4 py-3 text-sm text-blanco outline-none transition-colors placeholder:text-bruma/40 focus:border-cian/50 focus:ring-1 focus:ring-cian/30'
@@ -25,22 +27,6 @@ export function PaginaSolicitudBeta() {
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState('')
   const [enviada, setEnviada] = useState<SolicitudEnviada | null>(null)
-  const [emailContacto, setEmailContacto] = useState('contacto@anayadev.cl')
-
-  useEffect(() => {
-    let activo = true
-    api
-      .contenidoPublico()
-      .then((datos) => {
-        if (activo && datos.ajustes.email_contacto) setEmailContacto(datos.ajustes.email_contacto)
-      })
-      .catch(() => {
-        /* el correo de respaldo sigue visible */
-      })
-    return () => {
-      activo = false
-    }
-  }, [])
 
   async function enviar(evento: React.FormEvent) {
     evento.preventDefault()
@@ -112,8 +98,8 @@ export function PaginaSolicitudBeta() {
             </p>
             <p className="mt-3 text-sm leading-relaxed text-bruma/70">
               ¿Necesitas hablar con nosotros? Escríbenos a{' '}
-              <a href={`mailto:${emailContacto}`} className="text-cian hover:text-turquesa">
-                {emailContacto}
+              <a href={`mailto:${EMAIL_CONTACTO}`} className="text-cian hover:text-turquesa">
+                {EMAIL_CONTACTO}
               </a>
               .
             </p>
@@ -309,8 +295,8 @@ export function PaginaSolicitudBeta() {
 
         <p className="mt-8 text-center text-xs text-bruma/60">
           ¿Prefieres escribirnos directo?{' '}
-          <a href={`mailto:${emailContacto}`} className="text-cian hover:text-turquesa">
-            {emailContacto}
+          <a href={`mailto:${EMAIL_CONTACTO}`} className="text-cian hover:text-turquesa">
+            {EMAIL_CONTACTO}
           </a>
         </p>
       </main>

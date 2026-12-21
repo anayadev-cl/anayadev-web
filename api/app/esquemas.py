@@ -97,6 +97,8 @@ class RespuestaChatbotAdmin(BaseModel):
     sugerencias: list[str] = Field(default_factory=list)
     orden: int
     activo: bool
+    borrador_respuesta: str | None = None
+    borrador_sugerencias: list[str] | None = None
 
 
 class RespuestaChatbotGuardar(BaseModel):
@@ -105,6 +107,8 @@ class RespuestaChatbotGuardar(BaseModel):
     sugerencias: list[str] = Field(default_factory=list)
     orden: int = 0
     activo: bool = True
+    borrador_respuesta: str | None = None
+    borrador_sugerencias: list[str] | None = None
 
 
 class ModuloCheckoutAdmin(BaseModel):

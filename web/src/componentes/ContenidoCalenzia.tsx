@@ -18,12 +18,12 @@ function precio(valor: number): string {
 }
 
 export function ContenidoCalenzia({ contenido, modoVenta }: ContenidoCalenziaProps) {
-  const { que_es, asistente, planes, whatsapp, privacidad } = contenido
+  const { hero, que_es, asistente, planes, whatsapp, privacidad } = contenido
   const enBeta = modoVenta !== 'checkout'
 
   return (
     <div className="space-y-0">
-      {que_es && (
+      {!hero && que_es && (
         <section id="que-es" className="relative py-12 sm:py-16">
           <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
             <p className="text-xs font-semibold uppercase tracking-[0.3em] text-cian">
@@ -74,6 +74,11 @@ export function ContenidoCalenzia({ contenido, modoVenta }: ContenidoCalenziaPro
               <h2 className="text-3xl font-bold tracking-tight text-blanco sm:text-4xl">
                 {planes.titulo}
               </h2>
+              {planes.linea_beta && (
+                <p className="mt-3 text-sm font-semibold leading-relaxed text-turquesa sm:text-base">
+                  {planes.linea_beta}
+                </p>
+              )}
               {planes.subtitulo && (
                 <p className="mt-4 text-base leading-relaxed text-bruma">{planes.subtitulo}</p>
               )}
@@ -109,7 +114,14 @@ export function ContenidoCalenzia({ contenido, modoVenta }: ContenidoCalenziaPro
                       <span className="text-3xl font-bold texto-gradiente">
                         {precio(plan.precio_clp)}
                       </span>
-                      <span className="text-sm text-bruma">/mes</span>
+                      <span className="text-sm text-bruma">
+                        /mes
+                        {planes.impuestos && (
+                          <span className="ml-1 text-xs font-semibold text-bruma/70">
+                            {planes.impuestos}
+                          </span>
+                        )}
+                      </span>
                     </div>
                   </div>
 

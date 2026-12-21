@@ -12,7 +12,13 @@ from sqlalchemy.pool import StaticPool
 from app import seed
 from app.bd import Base
 from app.esquemas import ContenidoProductoGuardar, SolicitudBetaPeticion
-from app.modelos import Ajuste, ContenidoProducto, Producto, SolicitudBeta
+from app.modelos import (
+    Ajuste,
+    ContenidoProducto,
+    Producto,
+    RespuestaChatbot,
+    SolicitudBeta,
+)
 from app.rutas import admin, publico
 
 
@@ -208,11 +214,88 @@ def test_seed_crea_borrador_de_calenzia_y_no_sobrescribe_existente(
     assert fila.estado == "borrador"
     assert fila.publicado is None
     assert fila.borrador["planes"]["planes"][0]["precio_clp"] == 9900
+    assert fila.borrador["hero"]["sello"] == "Beta por invitación"
+    assert "que_es" not in fila.borrador
+    assert fila.borrador["planes"]["linea_beta"].startswith("Durante la beta")
+    assert fila.borrador["planes"]["impuestos"] == "+ IVA"
 
     # Si ya existe contenido del CMS con otro valor, no se pisa.
-    fila.borrador = {"que_es": {"titulo": "Otro", "texto": "Personalizado"}}
+    fila.borrador = {"hero": {"sello": "Otro", "descripcion": "Personalizado", "caracteristicas": []}}
     sesion.commit()
     seed._asegurar_contenido_calenzia(sesion)
     sesion.commit()
     sesion.refresh(fila)
-    assert fila.borrador == {"que_es": {"titulo": "Otro", "texto": "Personalizado"}}
+    assert fila.borrador["hero"]["sello"] == "Otro"
+
+
+def test_chatbot_borrador_no_se_muestra_hasta_publicar(sesion: Session) -> None:
+    regla = RespuestaChatbot(
+        palabras_clave="calenzia, agenda",
+        respuesta="Respuesta vieja que invita a comprar",
+        sugerencias=["Vieja"],
+        orden=1,
+        activo=True,
+        borrador_respuesta="Nueva respuesta que invita a /solicitar-acceso",
+        borrador_sugerencias=["Solicitar acceso a la beta"],
+    )
+    sesion.add(regla)
+    sesion.commit()
+    sesion.refresh(regla)
+
+    publica = publico.responder_chatbot(
+        publico.ChatbotPeticion(mensaje="¿Qué es calenzia?"),
+        _peticion("chatbot-borrador-1"),
+        sesion,
+    )
+    assert publica.respuesta == "Respuesta vieja que invita a comprar"
+
+    usuario = SimpleNamespace(usuario="admin")
+    publicada = admin.publicar_borrador_chatbot(regla.id, sesion, usuario)
+    assert publicada.respuesta == "Nueva respuesta que invita a /solicitar-acceso"
+    assert publicada.borrador_respuesta is None
+
+    nueva = publico.responder_chatbot(
+        publico.ChatbotPeticion(mensaje="¿Qué es calenzia?"),
+        _peticion("chatbot-borrador-2"),
+        sesion,
+    )
+    assert nueva.respuesta == "Nueva respuesta que invita a /solicitar-acceso"
+    assert nueva.sugerencias == ["Solicitar acceso a la beta"]
+
+
+def test_seed_siembra_chatbot_con_borradores(sesion: Session) -> None:
+    seed._sembrar_chatbot(sesion)
+    sesion.commit()
+    reglas = sesion.query(RespuestaChatbot).order_by(RespuestaChatbot.orden).all()
+    assert len(reglas) == 11
+    for orden in (1, 2, 3):
+        assert "/solicitar-acceso" in (reglas[orden].borrador_respuesta or "")
+        assert reglas[orden].borrador_respuesta != reglas[orden].respuesta
+
+
+def test_seed_carga_borradores_chatbot_sin_pisar_existente(sesion: Session) -> None:
+    regla = RespuestaChatbot(
+        palabras_clave="calenzia",
+        respuesta="Vieja",
+        sugerencias=[],
+        orden=1,
+        borrador_respuesta="Borrador propio de Elie",
+        borrador_sugerencias=["Propia"],
+    )
+    regla2 = RespuestaChatbot(
+        palabras_clave="comprar",
+        respuesta="Vieja",
+        sugerencias=[],
+        orden=2,
+        borrador_respuesta=None,
+    )
+    sesion.add_all([regla, regla2])
+    sesion.commit()
+
+    seed._asegurar_borradores_chatbot(sesion)
+    sesion.commit()
+    sesion.refresh(regla)
+    sesion.refresh(regla2)
+    assert regla.borrador_respuesta == "Borrador propio de Elie"
+    assert regla2.borrador_respuesta is not None
+    assert "/solicitar-acceso" in (regla2.borrador_respuesta or "")

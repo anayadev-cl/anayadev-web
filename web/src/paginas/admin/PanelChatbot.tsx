@@ -9,6 +9,8 @@ const VACIA: Omit<ReglaChatbot, 'id'> = {
   sugerencias: [],
   orden: 0,
   activo: true,
+  borrador_respuesta: null,
+  borrador_sugerencias: null,
 }
 
 export function PanelChatbot() {
@@ -16,6 +18,7 @@ export function PanelChatbot() {
   const [editando, setEditando] = useState<number | null>(null)
   const [formulario, setFormulario] = useState<Omit<ReglaChatbot, 'id'>>(VACIA)
   const [sugerenciasTexto, setSugerenciasTexto] = useState('')
+  const [borradorSugerenciasTexto, setBorradorSugerenciasTexto] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
@@ -40,10 +43,12 @@ export function PanelChatbot() {
     if (regla) {
       setFormulario(JSON.parse(JSON.stringify(regla)))
       setSugerenciasTexto(regla.sugerencias.join('\n'))
+      setBorradorSugerenciasTexto((regla.borrador_sugerencias ?? []).join('\n'))
       setEditando(regla.id)
     } else {
       setFormulario(JSON.parse(JSON.stringify(VACIA)))
       setSugerenciasTexto('')
+      setBorradorSugerenciasTexto('')
       setEditando(-1)
     }
   }
@@ -52,12 +57,20 @@ export function PanelChatbot() {
     setAviso('')
     setError('')
     try {
+      const borradorRespuesta = (formulario.borrador_respuesta ?? '').trim()
       const cuerpo = {
         ...formulario,
         sugerencias: sugerenciasTexto
           .split('\n')
           .map((s) => s.trim())
           .filter((s) => s !== ''),
+        borrador_respuesta: borradorRespuesta ? formulario.borrador_respuesta : null,
+        borrador_sugerencias: borradorRespuesta
+          ? borradorSugerenciasTexto
+              .split('\n')
+              .map((s) => s.trim())
+              .filter((s) => s !== '')
+          : null,
       }
       if (editando !== null && editando !== -1) {
         await api.chatbotAdmin.actualizar(editando, cuerpo)
@@ -70,6 +83,19 @@ export function PanelChatbot() {
       await recargar()
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Error al guardar')
+    }
+  }
+
+  async function publicarBorrador(regla: ReglaChatbot) {
+    if (!window.confirm('¿Publicar el borrador de esta regla en el chat público?')) return
+    setError('')
+    setAviso('')
+    try {
+      await api.chatbotAdmin.publicar(regla.id)
+      setAviso('Borrador publicado en el chatbot')
+      await recargar()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Error al publicar')
     }
   }
 
@@ -157,6 +183,32 @@ export function PanelChatbot() {
             />
           </Campo>
 
+          <div className="space-y-3 rounded-xl border border-violeta/25 bg-violeta/5 p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violeta">
+              Borrador propuesto (no visible en el chat hasta publicar)
+            </p>
+            <Campo etiqueta="Respuesta del borrador">
+              <textarea
+                className={`${entradaClase} min-h-28 resize-y`}
+                placeholder="Escribe una versión nueva para revisar y publicar después"
+                value={formulario.borrador_respuesta ?? ''}
+                onChange={(e) =>
+                  setFormulario({
+                    ...formulario,
+                    borrador_respuesta: e.target.value || null,
+                  })
+                }
+              />
+            </Campo>
+            <Campo etiqueta="Sugerencias del borrador (una por línea)">
+              <textarea
+                className={`${entradaClase} min-h-20 resize-y`}
+                value={borradorSugerenciasTexto}
+                onChange={(e) => setBorradorSugerenciasTexto(e.target.value)}
+              />
+            </Campo>
+          </div>
+
           <div className="flex items-center justify-between gap-3 border-t border-blanco/8 pt-4">
             <div className="flex items-center gap-3">
               <Switch
@@ -201,10 +253,33 @@ export function PanelChatbot() {
                     inactiva
                   </span>
                 )}
+                {regla.borrador_respuesta && (
+                  <span className="rounded-md border border-violeta/30 bg-violeta/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-violeta">
+                    con borrador
+                  </span>
+                )}
               </div>
               <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-bruma">
                 {regla.respuesta}
               </p>
+              {regla.borrador_respuesta && (
+                <div className="mt-3 space-y-2 rounded-xl border border-violeta/25 bg-violeta/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-violeta">
+                      Borrador propuesto
+                    </p>
+                    <Boton
+                      variante="secundario"
+                      onClick={() => void publicarBorrador(regla)}
+                    >
+                      Publicar borrador
+                    </Boton>
+                  </div>
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-bruma">
+                    {regla.borrador_respuesta}
+                  </p>
+                </div>
+              )}
               <div className="mt-4 flex items-center justify-between gap-2 border-t border-blanco/8 pt-3">
                 <div className="flex items-center gap-3">
                   <Switch
