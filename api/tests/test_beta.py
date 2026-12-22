@@ -217,7 +217,15 @@ def test_seed_crea_borrador_de_calenzia_y_no_sobrescribe_existente(
     assert fila.borrador["hero"]["sello"] == "Beta por invitación"
     assert "que_es" not in fila.borrador
     assert fila.borrador["planes"]["linea_beta"].startswith("Durante la beta")
-    assert fila.borrador["planes"]["impuestos"] == "+ IVA"
+    assert fila.borrador["planes"]["impuestos"] == "IVA incluido"
+    assert "IVA incluido" in fila.borrador["planes"]["nota"]
+    assert "IVA incluido" in fila.borrador["planes"]["bolsas_nota"]
+    assert fila.borrador["hero"]["caracteristicas"][2] == (
+        "Tus clientes reservan solos con el asistente"
+    )
+    assert fila.borrador["asistente"]["items"][3]["titulo"] == (
+        "Responde dudas de tus servicios"
+    )
 
     # Si ya existe contenido del CMS con otro valor, no se pisa.
     fila.borrador = {"hero": {"sello": "Otro", "descripcion": "Personalizado", "caracteristicas": []}}
@@ -269,8 +277,15 @@ def test_seed_siembra_chatbot_con_borradores(sesion: Session) -> None:
     reglas = sesion.query(RespuestaChatbot).order_by(RespuestaChatbot.orden).all()
     assert len(reglas) == 11
     for orden in (1, 2, 3):
-        assert "/solicitar-acceso" in (reglas[orden].borrador_respuesta or "")
-        assert reglas[orden].borrador_respuesta != reglas[orden].respuesta
+        borrador = reglas[orden].borrador_respuesta or ""
+        assert "/solicitar-acceso" in borrador
+        assert "reagend" not in borrador.lower()
+        assert "cancel" not in borrador.lower()
+        assert borrador != reglas[orden].respuesta
+    assert "IVA incluido" in (reglas[2].borrador_respuesta or "")
+    assert "IVA incluido" in (reglas[3].borrador_respuesta or "")
+    assert "+ IVA" not in (reglas[2].borrador_respuesta or "")
+    assert "+ IVA" not in (reglas[3].borrador_respuesta or "")
 
 
 def test_seed_carga_borradores_chatbot_sin_pisar_existente(sesion: Session) -> None:

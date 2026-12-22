@@ -272,10 +272,13 @@ export function PaginaSolicitudBeta() {
                 </label>
               </div>
 
-              <p className="mt-6 text-xs leading-relaxed text-bruma/60">
+              <p className="mt-6 text-sm leading-relaxed text-bruma/80">
                 Al enviar esta solicitud aceptas que te contactemos por correo o
                 teléfono para coordinar tu acceso. Revisa nuestra{' '}
-                <a href="/privacidad" className="text-cian hover:text-turquesa">
+                <a
+                  href="/privacidad"
+                  className="font-semibold text-cian underline decoration-cian/50 underline-offset-2 hover:text-turquesa"
+                >
                   Política de Privacidad
                 </a>
                 .

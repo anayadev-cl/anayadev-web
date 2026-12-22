@@ -2,6 +2,28 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-22 — Precios con IVA incluido y sin prometer reagendar/cancelar
+
+Correcciones sobre los borradores de Calenzia (siguen sin publicarse solos).
+
+### Entregables
+- `planes.impuestos`, `planes.nota`, `bolsas_nota` y los borradores del
+  chatbot #3 y #4 dicen **IVA incluido** en vez de `+ IVA`.
+- Portada: viñeta “Tus clientes reservan solos con el asistente”; tarjeta 04
+  del asistente pasa a “Responde dudas de tus servicios” (horarios, precios y
+  profesionales). Se quitó la promesa de reagendar/cancelar.
+- Formulario beta: “Política de Privacidad” con tilde y enlace destacado;
+  correo del pie `contacto@anayadev.cl`.
+- Capturas regeneradas en `docs/capturas/`.
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest` | **21 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` (tsc + vite) | OK (`index-CGbJtHgw.js`) |
+
 ## 2026-12-21 — Ajustes de contenido para la beta (borradores)
 
 Ajustes pedidos tras revisar las capturas de `docs/capturas/`. Todo queda como

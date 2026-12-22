@@ -227,7 +227,7 @@ BORRADORES_CHATBOT = {
             "pago en línea. Puedes solicitar acceso en /solicitar-acceso y te "
             "contactamos para coordinar tu cupo.\n\n"
             "Cuando termine la beta, los planes serán por persona que atiende: "
-            "Básico $9.900/mes y Premium $17.900/mes, + IVA. Estos serán los "
+            "Básico $9.900/mes y Premium $17.900/mes, IVA incluido. Estos serán los "
             "precios al lanzamiento. El Básico incluye 100 Reservas IA, 20 "
             "informes, 10 campañas, 30 presupuestos y 5 imágenes por persona al "
             "mes; Premium incluye 250 Reservas IA, 60 informes, 30 campañas, 100 "
@@ -243,8 +243,8 @@ BORRADORES_CHATBOT = {
     3: {
         "respuesta": (
             "Calenzia tiene dos planes por persona que atiende: Básico "
-            "($9.900/mes, + IVA) con 100 Reservas IA, 20 informes, 10 campañas, "
-            "30 presupuestos y 5 imágenes; y Premium ($17.900/mes, + IVA) con 250 "
+            "($9.900/mes, IVA incluido) con 100 Reservas IA, 20 informes, 10 campañas, "
+            "30 presupuestos y 5 imágenes; y Premium ($17.900/mes, IVA incluido) con 250 "
             "Reservas IA, 60 informes, 30 campañas, 100 presupuestos y 15 "
             "imágenes. Estos serán los precios al lanzamiento.\n\n"
             "Si necesitas más, puedes sumar bolsas extra que no vencen: Reservas "
@@ -514,7 +514,7 @@ CONTENIDO_CALENZIA_INICIAL = {
         "caracteristicas": [
             "Agenda online con asistente de IA por la web y por WhatsApp, 24/7",
             "Hecha para peluquerías, clínicas, centros de estética y negocios de servicios en Chile",
-            "Tus clientes reservan, reagendan o cancelan solos con el asistente",
+            "Tus clientes reservan solos con el asistente",
             "Tú mantienes el control: pausa el asistente y responde desde tu bandeja cuando quieras",
         ],
     },
@@ -548,10 +548,10 @@ CONTENIDO_CALENZIA_INICIAL = {
                 ),
             },
             {
-                "titulo": "Reagenda y cancela",
+                "titulo": "Responde dudas de tus servicios",
                 "texto": (
-                    "Tu cliente puede cambiar o cancelar su hora desde la misma "
-                    "conversación."
+                    "Contesta preguntas sobre horarios, precios y profesionales de "
+                    "tu negocio."
                 ),
             },
             {
@@ -577,8 +577,8 @@ CONTENIDO_CALENZIA_INICIAL = {
             "Eliges el plan según cuántas personas atienden en tu negocio. Los "
             "precios son en pesos chilenos, por persona, al mes."
         ),
-        "impuestos": "+ IVA",
-        "nota": "Cupos mensuales por persona. Precios + IVA.",
+        "impuestos": "IVA incluido",
+        "nota": "Cupos mensuales por persona. Precios IVA incluido.",
         "planes": [
             {
                 "codigo": "basico",
@@ -620,7 +620,7 @@ CONTENIDO_CALENZIA_INICIAL = {
         "bolsas_titulo": "Bolsas extra que no vencen",
         "bolsas_nota": (
             "Si necesitas más, puedes sumar bolsas extra. No vencen: las usas "
-            "cuando las necesites. Precios + IVA."
+            "cuando las necesites. Precios IVA incluido."
         ),
         "bolsas": [
             {

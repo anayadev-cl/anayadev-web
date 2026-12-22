@@ -320,7 +320,7 @@ export function PanelContenidoCalenzia() {
               }
             />
           </Campo>
-          <Campo etiqueta="Impuestos (ej. + IVA)">
+          <Campo etiqueta="Impuestos (ej. IVA incluido)">
             <input
               className={entradaClase}
               value={contenido.planes.impuestos ?? ''}

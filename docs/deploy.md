@@ -179,8 +179,8 @@ deben aparecer en la respuesta pública.
 3. **CMS:** entra a `https://anayadev.cl/admin`, revisa
    **Contenido Calenzia → Borrador**, edita si hace falta y recién entonces
    pulsa **Publicar cambios**. El borrador incluye la portada (sello “Beta por
-   invitación”, descripción y viñetas), planes con la línea de beta y `+ IVA`,
-   bolsas extra, WhatsApp y privacidad. En **Chatbot**, las reglas #2, #3 y #4
+   invitación”, descripción y viñetas), planes con la línea de beta e
+   `IVA incluido`, bolsas extra, WhatsApp y privacidad. En **Chatbot**, las reglas #2, #3 y #4
    traen un **borrador propuesto** que puedes revisar y publicar con
    **Publicar borrador** (no cambia el chat público hasta publicarlo). En
    **Ajustes → Venta de Calenzia** revisa que **Modo de venta de Calenzia**
