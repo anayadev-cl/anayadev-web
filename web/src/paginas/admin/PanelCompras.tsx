@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import { formatearFechaHora } from '../../lib/fechas'
 import type { Compra, ModuloCheckout, NecesidadCheckout, RubroCheckout } from '../../lib/tipos'
 import { Aviso, Boton, Campo, Switch, entradaClase, useEnfoqueEdicion } from './ui'
 
@@ -267,7 +268,7 @@ export function PanelCompras() {
 
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-blanco/8 pt-3">
                     <span className="text-xs text-bruma/60">
-                      {new Date(compra.creado_en).toLocaleString('es-CL')}
+                      {formatearFechaHora(compra.creado_en)}
                     </span>
                     <div className="flex gap-2">
                       <Boton variante="secundario" onClick={() => reenviar(compra)}>

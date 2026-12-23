@@ -3,7 +3,7 @@ import { MarkdownLegal } from './renderizadorMarkdown'
 
 const CONTENIDO = `# Política de Privacidad
 
-**Última actualización:** 2 de octubre de 2026
+**Última actualización:** 23 de diciembre de 2026
 
 Esta Política de Privacidad describe cómo ANAYA INGENIERÍA, TECNOLOGÍA E INNOVACIÓN SpA ("AnayaDev", "nosotros") recopila, usa y protege la información de los usuarios de sus productos y servicios, incluyendo la plataforma **Calenzia**.
 
@@ -39,6 +39,9 @@ Cuando un negocio conecta su número de WhatsApp Business a Calenzia, procesamos
 
 **Datos técnicos:**
 Dirección IP, tipo de dispositivo y datos de uso de la plataforma, para operar y mejorar el servicio.
+
+**Del formulario de solicitud de acceso a la beta:**
+Si completas el formulario «Solicitar acceso a la beta» en nuestro sitio, recopilamos tu nombre, el nombre de tu negocio, rubro, comuna, correo electrónico, teléfono, el número de personas que atienden en el negocio y si usan WhatsApp. Usamos estos datos solo para revisar tu solicitud, contactarte y coordinar tu acceso a la beta de Calenzia. La solicitud queda guardada en nuestro sistema de gestión del sitio y también se envía por correo a nuestro equipo. No usamos estos datos para otros fines ni los compartimos con terceros fuera de los proveedores que nos permiten operar el sitio y el correo. Puedes solicitar el acceso, la rectificación o la eliminación de tus datos escribiendo a **contacto@anayadev.cl**.
 
 ## 4. Para qué usamos la información
 

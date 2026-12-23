@@ -2,6 +2,29 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-23 (2) — Privacidad beta y fechas del CMS en America/Santiago
+
+### Entregables
+- **`/privacidad`:** en la sección 3 «Qué información recopilamos» se agrega la
+  subsección **Del formulario de solicitud de acceso a la beta** con el párrafo
+  de `docs/textos-propuestos.md`, y se actualiza **Última actualización** a
+  **23 de diciembre de 2026**.
+- **Fechas del CMS:** `web/src/lib/fechas.ts` (`formatearFechaHora`) interpreta
+  los timestamps sin zona del API como UTC y los formatea en
+  `America/Santiago` (`hourCycle: h23`). Se usa en `PanelBeta` (solicitudes),
+  `PanelMensajes` (mensajes) y `PanelCompras` (compras). `PanelPagos` no
+  muestra fechas.
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest -q` | **21 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` | OK (`index-tpiiKywK.js`) |
+| `web npm audit` | 0 vulnerabilities |
+| Prueba de formato | `2026-12-23T19:38:00` UTC → `23 dic 2026, 16:38` |
+
 ## 2026-12-23 — CMS inline, Caddy/Docker versionado y auditoría npm
 
 ### Entregables

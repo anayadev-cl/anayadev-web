@@ -1,7 +1,8 @@
 # Textos propuestos para revisión
 
-Textos que Elie debe revisar antes de sumar al sitio o a los documentos
-legales. No se publicaron automáticamente.
+Textos revisados antes de sumar al sitio o a los documentos legales.
+La política de privacidad ya incorpora el párrafo del formulario beta
+(2026-12-23).
 
 ## Política de Privacidad (`/privacidad`): formulario de la beta
 

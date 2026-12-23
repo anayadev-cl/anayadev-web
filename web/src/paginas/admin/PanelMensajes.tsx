@@ -1,18 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import { formatearFechaHora } from '../../lib/fechas'
 import type { MensajeContacto } from '../../lib/tipos'
 import { Aviso, Boton } from './ui'
-
-function FechaRelativa(valor: string) {
-  const fecha = new Date(valor)
-  return new Intl.DateTimeFormat('es-CL', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(fecha)
-}
 
 interface PanelMensajesProps {
   alCambiarNoLeidos: (cantidad: number) => void
@@ -114,7 +104,7 @@ export function PanelMensajes({ alCambiarNoLeidos }: PanelMensajesProps) {
                   </a>
                 </div>
                 <p className="shrink-0 text-xs text-bruma/70">
-                  {FechaRelativa(mensaje.creado_en)}
+                  {formatearFechaHora(mensaje.creado_en)}
                 </p>
               </div>
 

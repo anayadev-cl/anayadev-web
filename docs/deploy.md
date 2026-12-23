@@ -270,9 +270,9 @@ deben aparecer en la respuesta pública.
    un **borrador propuesto** que puedes revisar y publicar con **Publicar
    borrador**. En **Ajustes → Venta de Calenzia** revisa que **Modo de venta
    de Calenzia** esté en `beta`; en modo beta los botones de compra llevan a
-   `/solicitar-acceso` y `/comprar` redirige al mismo formulario. El párrafo
-   propuesto para que `/privacidad` mencione el formulario beta está en
-   `docs/textos-propuestos.md`.
+   `/solicitar-acceso` y `/comprar` redirige al mismo formulario. La
+   Política de Privacidad ya incluye el párrafo del formulario beta en la
+   sección 3.
 
 5. **Formulario beta:** abre `https://anayadev.cl/solicitar-acceso`, envía una
    solicitud de prueba y confirma que:

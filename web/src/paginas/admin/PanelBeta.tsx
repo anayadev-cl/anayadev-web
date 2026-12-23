@@ -1,17 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
+import { formatearFechaHora } from '../../lib/fechas'
 import type { SolicitudBetaAdmin } from '../../lib/tipos'
 import { Aviso, Boton } from './ui'
-
-function Fecha(valor: string) {
-  return new Intl.DateTimeFormat('es-CL', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(valor))
-}
 
 interface PanelBetaProps {
   alCambiarNoLeidos: (cantidad: number) => void
@@ -118,7 +109,7 @@ export function PanelBeta({ alCambiarNoLeidos }: PanelBetaProps) {
                   </a>
                 </div>
                 <p className="shrink-0 text-xs text-bruma/70">
-                  {Fecha(solicitud.creado_en)}
+                  {formatearFechaHora(solicitud.creado_en)}
                 </p>
               </div>
 
