@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../lib/api'
 import { NombreConZia } from '../../lib/marca'
 import type { Producto } from '../../lib/tipos'
-import { Aviso, Boton, Campo, Switch, entradaClase } from './ui'
+import { Aviso, Boton, Campo, Switch, entradaClase, useEnfoqueEdicion } from './ui'
 
 const ESTADOS = [
   { valor: 'activo', etiqueta: 'En producción' },
@@ -45,6 +45,7 @@ export function PanelProductos() {
   const [aviso, setAviso] = useState('')
   const [subiendoImagen, setSubiendoImagen] = useState(false)
   const inputImagen = useRef<HTMLInputElement>(null)
+  const refEdicion = useEnfoqueEdicion(editando)
 
   const recargar = useCallback(async () => {
     try {
@@ -186,7 +187,7 @@ export function PanelProductos() {
       )}
 
       {editando !== null && (
-        <div className="anillo-gradiente space-y-5 rounded-2xl p-6">
+        <div ref={refEdicion} className="anillo-gradiente space-y-5 rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-blanco">
               {editando === -1 ? 'Nuevo producto' : 'Editando producto'}

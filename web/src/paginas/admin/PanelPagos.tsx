@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import type { MetodoPagoAdmin } from '../../lib/tipos'
-import { Aviso, Boton, Campo, Switch, entradaClase } from './ui'
+import { Aviso, Boton, Campo, Switch, entradaClase, useEnfoqueEdicion } from './ui'
 
 const ETIQUETAS_TIPO: Record<string, string> = {
   transferencia: 'Transferencia',
@@ -94,6 +94,7 @@ export function PanelPagos() {
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
   const [cargando, setCargando] = useState(true)
+  const refEdicion = useEnfoqueEdicion(editando)
 
   const recargar = useCallback(async () => {
     try {
@@ -174,7 +175,7 @@ export function PanelPagos() {
       )}
 
       {editando !== null && (
-        <div className="anillo-gradiente space-y-4 rounded-2xl p-5">
+        <div ref={refEdicion} className="anillo-gradiente space-y-4 rounded-2xl p-5">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Campo etiqueta="Tipo">
               <select

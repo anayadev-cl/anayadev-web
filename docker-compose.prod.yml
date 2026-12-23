@@ -1,0 +1,62 @@
+# Producción de anayadev-web en el droplet (/opt/anayadev-web).
+#
+# Servicios:
+#   - api:   FastAPI/Uvicorn en :8100 (SQLite en ./api/data, uploads en ./api/uploads).
+#   - caddy: borde HTTPS; sirve ./web/dist en /srv/web y proxya /api, /media y
+#            /salud a api:8100, y /monitor* a kalshi-monitor:8000.
+#
+# Variables:
+#   - api lee ./api/.env (env_file).
+#   - caddy lee MONITOR_BASIC_AUTH_HASH (y opcional MONITOR_BASIC_AUTH_USER)
+#     desde el .env de la raíz del proyecto o del entorno de Compose.
+#
+# Uso:
+#   docker compose -f docker-compose.prod.yml build api
+#   docker compose -f docker-compose.prod.yml up -d
+#   docker compose -f docker-compose.prod.yml up -d --force-recreate caddy
+
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./api/.env
+    volumes:
+      - ./api/data:/app/data
+      - ./api/uploads:/app/uploads
+    expose:
+      - "8100"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/salud', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      MONITOR_BASIC_AUTH_HASH: ${MONITOR_BASIC_AUTH_HASH:?define MONITOR_BASIC_AUTH_HASH en el .env del proyecto}
+      MONITOR_BASIC_AUTH_USER: ${MONITOR_BASIC_AUTH_USER:-monitor}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web/dist:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

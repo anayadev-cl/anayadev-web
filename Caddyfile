@@ -1,29 +1,41 @@
-# Caddyfile de anayadev.cl (droplet anayadev-web, /opt/anayadev-web).
+# Caddyfile de anayadev.cl — producción con Docker Compose.
 #
-# - El front build (web/dist) se sirve como SPA.
-# - /api, /media y /salud van al backend FastAPI local (127.0.0.1:8100).
+# Corre en el servicio `caddy` de docker-compose.prod.yml:
+# - El front build (web/dist) se monta en /srv/web y se sirve como SPA.
+# - /api, /media y /salud van al servicio Docker `api:8100`.
+# - /monitor* va a `kalshi-monitor:8000` con basic_auth.
 # - www.anayadev.cl redirige con 301 a anayadev.cl conservando la ruta.
 #
-# Si el droplet ya tiene un Caddyfile propio, agrega el bloque
-# `www.anayadev.cl` al existente y valida con `caddy validate`.
+# El hash de basic_auth NO vive en el repo: se pasa por la variable de
+# entorno MONITOR_BASIC_AUTH_HASH (desde el .env del servidor). El usuario
+# por defecto es `monitor`; puede cambiarse con MONITOR_BASIC_AUTH_USER.
+# Generar el hash con:
+#   docker run --rm caddy:2-alpine caddy hash-password
 
 anayadev.cl {
 	encode gzip
 
+	handle_path /monitor* {
+		basic_auth {
+			{$MONITOR_BASIC_AUTH_USER:monitor} {$MONITOR_BASIC_AUTH_HASH}
+		}
+		reverse_proxy kalshi-monitor:8000
+	}
+
 	handle /api/* {
-		reverse_proxy 127.0.0.1:8100
+		reverse_proxy api:8100
 	}
 
 	handle /media/* {
-		reverse_proxy 127.0.0.1:8100
+		reverse_proxy api:8100
 	}
 
 	handle /salud {
-		reverse_proxy 127.0.0.1:8100
+		reverse_proxy api:8100
 	}
 
 	handle {
-		root * /opt/anayadev-web/web/dist
+		root * /srv/web
 		try_files {path} /index.html
 		file_server
 	}

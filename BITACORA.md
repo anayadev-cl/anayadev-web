@@ -2,6 +2,39 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-23 — CMS inline, Caddy/Docker versionado y auditoría npm
+
+### Entregables
+- **CMS:** en `PanelChatbot`, «Editar» abre el formulario dentro de la misma
+  tarjeta de la regla (y «Nueva regla» se enfoca y hace scroll). `useEnfoqueEdicion`
+  (`admin/ui.tsx`) hace scroll automático y enfoca el formulario en
+  `PanelSecciones`, `PanelProductos`, `PanelPagos` y `PanelCompras` (módulos,
+  rubros y necesidades). `PanelContenidoCalenzia` y `PanelAjustes` ya eran
+  inline.
+- **Infra versionada:** `Caddyfile` alineado con producción (`api:8100`,
+  `/srv/web`, `handle_path /monitor*` con `basic_auth` y
+  `MONITOR_BASIC_AUTH_HASH` por entorno, `www` 301); se agregan
+  `docker-compose.prod.yml` (servicios `api` y `caddy`, bind mounts de datos,
+  uploads y `web/dist`) y `api/Dockerfile` (+ `.dockerignore`). `docs/deploy.md`
+  pasa al flujo Docker: stop `api` + copia SQLite, build web/API, `up -d`,
+  recreate `caddy`; se eliminan referencias a systemd/journalctl.
+- **npm audit:** `npm audit fix` en `web/` actualizó `react-router`/
+  `react-router-dom` a 7.18.8, `vite` a 6.4.6, `semver` a 6.3.2 y
+  `source-map-js` a 1.3.0; quedan **0 vulnerabilities**. No se tocó
+  `package.json` (las versiones nuevas cumplen los rangos existentes).
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest` | **21 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` (tsc + vite) | OK (`index-Bzey5NN-.js`) |
+| `web npm audit` | 0 vulnerabilities |
+| `docker build api` | OK |
+| `caddy validate` (Caddyfile) | Valid configuration |
+| `docker compose config` | OK con `.env` de prueba |
+
 ## 2026-12-22 — Precios con IVA incluido y sin prometer reagendar/cancelar
 
 Correcciones sobre los borradores de Calenzia (siguen sin publicarse solos).

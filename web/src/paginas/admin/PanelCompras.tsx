@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import type { Compra, ModuloCheckout, NecesidadCheckout, RubroCheckout } from '../../lib/tipos'
-import { Aviso, Boton, Campo, Switch, entradaClase } from './ui'
+import { Aviso, Boton, Campo, Switch, entradaClase, useEnfoqueEdicion } from './ui'
 
 const ESTADOS_COMPRA: Record<Compra['estado'], { etiqueta: string; clase: string }> = {
   pendiente_pago: { etiqueta: 'Pendiente de pago', clase: 'border-bruma/30 bg-bruma/10 text-bruma' },
@@ -51,6 +51,9 @@ export function PanelCompras() {
     activo: true,
     orden: 0,
   })
+  const refModulo = useEnfoqueEdicion(moduloEditando)
+  const refRubro = useEnfoqueEdicion(rubroEditando)
+  const refNecesidad = useEnfoqueEdicion(necesidadEditando)
 
   const recargar = useCallback(async () => {
     try {
@@ -312,7 +315,7 @@ export function PanelCompras() {
         </div>
 
         {moduloEditando !== null && (
-          <div className="anillo-gradiente space-y-4 rounded-2xl p-5">
+          <div ref={refModulo} className="anillo-gradiente space-y-4 rounded-2xl p-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Campo etiqueta="Código (igual que Calenzia)">
                 <input
@@ -449,7 +452,7 @@ export function PanelCompras() {
         </div>
 
         {rubroEditando !== null && (
-          <div className="anillo-gradiente flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-end">
+          <div ref={refRubro} className="anillo-gradiente flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-end">
             <Campo etiqueta="Código" className="flex-1">
               <input
                 className={entradaClase}
@@ -545,7 +548,7 @@ export function PanelCompras() {
         </div>
 
         {necesidadEditando !== null && (
-          <div className="anillo-gradiente space-y-4 rounded-2xl p-5">
+          <div ref={refNecesidad} className="anillo-gradiente space-y-4 rounded-2xl p-5">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <Campo etiqueta="Código">
                 <input

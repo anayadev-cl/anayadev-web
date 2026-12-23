@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../../lib/api'
 import type { Seccion } from '../../lib/tipos'
-import { Aviso, Boton, Campo, Switch, entradaClase } from './ui'
+import { Aviso, Boton, Campo, Switch, entradaClase, useEnfoqueEdicion } from './ui'
 
 const TIPOS = ['hero', 'circuito', 'productos', 'proceso', 'contacto', 'texto']
 
@@ -142,6 +142,7 @@ export function PanelSecciones() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
+  const refEdicion = useEnfoqueEdicion(editando)
 
   const recargar = useCallback(async () => {
     try {
@@ -244,7 +245,7 @@ export function PanelSecciones() {
       )}
 
       {editando !== null && (
-        <div className="anillo-gradiente space-y-5 rounded-2xl p-6">
+        <div ref={refEdicion} className="anillo-gradiente space-y-5 rounded-2xl p-6">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-semibold text-blanco">
               {editando === -1 ? 'Nueva sección' : `Editando sección #${editando}`}
