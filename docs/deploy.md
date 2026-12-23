@@ -38,12 +38,66 @@ docker compose -f docker-compose.prod.yml ps
 `origin` debe apuntar a `anayadev-cl/anayadev-web.git` (no a `calenzia`).
 Anota el SHA que devuelve `git rev-parse HEAD`.
 
-Respalda el Caddyfile actual (si todavía no es el versionado) y la base SQLite
-en un paso separado, con la API detenida (ver § 6):
+### 0.1 Respaldar y comparar los archivos que hoy viven solo en el servidor
+
+En el droplet pueden existir `docker-compose.prod.yml`, `api/Dockerfile` y
+`Caddyfile` sin versionar (o distintos de la versión del repo). **No hagas
+checkout antes de respaldarlos y compararlos.**
+
+1. Guarda una copia de esos tres archivos **fuera del repo**:
 
 ```bash
-cp /opt/anayadev-web/Caddyfile "/opt/anayadev-web/Caddyfile.bak-$(date +%F-%H%M)"
+cd /opt/anayadev-web
+FECHA="$(date +%F-%H%M)"
+BACKUP="/root/anayadev-web-predeploy-${FECHA}"
+mkdir -p "$BACKUP"
+for f in docker-compose.prod.yml api/Dockerfile Caddyfile; do
+  [ -f "$f" ] && cp -a "$f" "$BACKUP/$(echo "$f" | tr '/' '-')"
+done
+ls -la "$BACKUP"
 ```
+
+2. Trae la rama y compara cada archivo del servidor contra la versión del
+   repo **sin sobrescribir**:
+
+```bash
+cd /opt/anayadev-web
+git fetch origin
+RAMA="feat/sitio-beta-calenzia"   # usa la rama que vayas a desplegar
+for f in docker-compose.prod.yml api/Dockerfile Caddyfile; do
+  echo "===== diff $f (servidor vs repo) ====="
+  if git show "origin/${RAMA}:${f}" >"/tmp/repo-${f//\//-}" 2>/dev/null; then
+    diff -u "$f" "/tmp/repo-${f//\//-}" || true
+  else
+    echo "El archivo $f no existe en origin/${RAMA} (¿rama desactualizada?)"
+  fi
+done
+```
+
+3. Revisa el diff con calma. Si el servidor tiene un ajuste que el repo no
+   tiene (por ejemplo, un proxy, una ruta o un valor de configuración),
+   llévalo al repo y commítealo antes de reemplazar. Si el repo ya cubre lo
+   necesario, continúa. El `Caddyfile` del servidor contiene el hash actual de
+   `basic_auth`: pásalo a `/opt/anayadev-web/.env` como
+   `MONITOR_BASIC_AUTH_HASH` antes de reemplazar el Caddyfile (ver § 3); no lo
+   pegues en el repo ni en la salida de logs.
+
+4. Recién entonces retira los archivos locales (ya respaldados) para que el
+   checkout pueda escribir los versionados. Ejecuta esto en la misma shell
+   donde definiste `BACKUP` (o vuelve a definir la ruta):
+
+```bash
+cd /opt/anayadev-web
+BACKUP="/root/anayadev-web-predeploy-<FECHA>"
+for f in docker-compose.prod.yml api/Dockerfile Caddyfile; do
+  [ -f "$f" ] && mv "$f" "$BACKUP/$(echo "$f" | tr '/' '-').en-sitio"
+done
+git status --short
+```
+
+La copia del `Caddyfile` actual ya quedó en `$BACKUP/Caddyfile` (paso 1);
+consérvala para restaurar en caso de rollback. La base SQLite se respalda en
+el paso de deploy con la API detenida (ver § 6).
 
 ## 1. Reemplaza el PAT de GitHub por uno fine-grained de solo lectura
 
@@ -87,6 +141,9 @@ PAT fine-grained nuevo. El archivo `~/.git-credentials` queda con permisos
 
 ## 2. Pull de la rama
 
+Con el respaldo y el diff de § 0.1 ya revisados, y los archivos locales
+retirados del árbol de trabajo:
+
 ```bash
 cd /opt/anayadev-web
 git fetch origin
@@ -94,10 +151,11 @@ git checkout feat/sitio-beta-calenzia
 git pull --ff-only origin feat/sitio-beta-calenzia
 ```
 
-Si `git checkout` falla porque hay cambios locales sin confirmar, revísalos
-antes de continuar: no uses `reset --hard` sobre trabajo que no respaldaste.
-Los archivos `docker-compose.prod.yml`, `Caddyfile` y `api/Dockerfile` ya
-están versionados en el repo.
+Si `git checkout` falla porque hay cambios locales sin confirmar, revisa antes
+de continuar: no uses `reset --hard` sobre trabajo que no respaldaste. Los
+archivos `docker-compose.prod.yml`, `Caddyfile` y `api/Dockerfile` ya quedan
+versionados en el repo (y los originales del servidor están en
+`/root/anayadev-web-predeploy-*`).
 
 ## 3. Dependencias, front y variables de entorno
 
@@ -138,29 +196,77 @@ a git; permisos `600`):
 
 ### `.env` de la raíz (solo para Compose/Caddy)
 
-`docker-compose.prod.yml` pasa a Caddy el hash de `basic_auth` desde una
-variable de entorno. Crea o actualiza `/opt/anayadev-web/.env` (**no** lo
-commitees; `chmod 600`):
+El contenedor `caddy` recibe el hash por `services.caddy.environment` en
+`docker-compose.prod.yml` (no por `env_file`):
 
-- `MONITOR_BASIC_AUTH_HASH` — hash bcrypt de la contraseña de `/monitor*`.
-  Si ya existe en el Caddyfile del servidor, cópialo desde allí; si no,
-  genéralo una vez sin guardar la contraseña en el repo:
-  ```bash
-  docker run --rm caddy:2-alpine caddy hash-password
-  ```
-  Los hashes bcrypt contienen `$`: en el `.env` déjalo entre comillas simples
-  (`MONITOR_BASIC_AUTH_HASH='$2a$14$...'`) para que Compose no lo interprete
-  como variable.
-- `MONITOR_BASIC_AUTH_USER` — opcional; por defecto `monitor`. Usa aquí el
-  usuario que espera el monitor si es distinto.
+```yaml
+# docker-compose.prod.yml (servicio caddy)
+environment:
+  MONITOR_BASIC_AUTH_HASH: ${MONITOR_BASIC_AUTH_HASH:?define MONITOR_BASIC_AUTH_HASH en el .env del proyecto}
+  MONITOR_BASIC_AUTH_USER: ${MONITOR_BASIC_AUTH_USER:-monitor}
+```
 
-Compose lee ese `.env` automáticamente al ejecutarse desde
-`/opt/anayadev-web`. Verifica la configuración sin levantar nada:
+Compose interpola `${MONITOR_BASIC_AUTH_HASH}` al renderizar el compose,
+tomando la variable del entorno de la shell o del archivo `.env` de la raíz del
+proyecto (`/opt/anayadev-web/.env`, que Compose carga automáticamente). Ese
+valor se inyecta como variable de entorno del contenedor `caddy`, y el
+`Caddyfile` lo expande con `{$MONITOR_BASIC_AUTH_HASH}` al iniciar. Si la
+variable falta o está vacía, el `:?` de Compose hace fallar la configuración:
+**el deploy debe detenerse y no recrear Caddy**.
+
+Crea o actualiza `/opt/anayadev-web/.env` (**no** lo commitees; `chmod 600`):
 
 ```bash
 cd /opt/anayadev-web
-docker compose -f docker-compose.prod.yml config >/dev/null && echo "compose OK"
+nano .env
+chmod 600 .env
 ```
+
+Contenido (sin el valor real en este documento):
+
+```bash
+# Hash bcrypt de la contraseña de /monitor*.
+# Entre comillas simples: el hash contiene "$" y así Compose NO lo interpreta.
+MONITOR_BASIC_AUTH_HASH='$2a$14$...'
+# Opcional: por defecto "monitor".
+MONITOR_BASIC_AUTH_USER=monitor
+```
+
+- Si el hash ya está en el `Caddyfile` del servidor, cópialo desde allí al
+  `.env` entre comillas simples. Si no, genéralo sin guardar la contraseña en
+  el repo:
+  ```bash
+  docker run --rm caddy:2-alpine caddy hash-password
+  ```
+- **Escapado de `$`**: los hashes bcrypt contienen `$2a$14$...` y Compose
+  interpola `$` en `.env`. En el `.env` **usa comillas simples** (recomendado).
+  Si lo exportaras desde la shell, usa también comillas simples:
+  `export MONITOR_BASIC_AUTH_HASH='$2a$14$...'`. Si escribieras un valor
+  literal dentro de un YAML de Compose (no recomendado), cada `$` debe ir
+  duplicado como `$$`. No uses comillas dobles ni valor sin comillas en
+  `.env`: Compose toma `$14`/`$...` como variables, avisa
+  `variable ... is not set` y corrompe el hash.
+
+**Verificación obligatoria antes de recrear Caddy** (con el valor real ya en
+el `.env`; si cualquiera falla, detén el deploy y no sigas):
+
+```bash
+cd /opt/anayadev-web
+
+# 1) Compose debe interpolar sin errores y con la variable definida.
+docker compose -f docker-compose.prod.yml config >/dev/null \
+  || { echo "ERROR: falta MONITOR_BASIC_AUTH_HASH o el .env/Compose es inválido. Deploy detenido."; exit 1; }
+
+# 2) Caddy debe validar el Caddyfile con el entorno real del servicio caddy.
+docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint caddy caddy \
+  validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+  || { echo "ERROR: Caddyfile inválido o hash de basic_auth mal escapado. Deploy detenido."; exit 1; }
+```
+
+Si `docker compose config` falla o `caddy validate` no responde
+`Valid configuration`, **detente**: revisa que `MONITOR_BASIC_AUTH_HASH` exista
+en `.env`, esté entre comillas simples y sea un hash bcrypt válido. No ejecutes
+`up -d --force-recreate caddy` hasta que ambos comandos terminen bien.
 
 ## 4. Caddyfile alineado con producción
 
@@ -208,13 +314,20 @@ npm run build
 cd ..
 docker compose -f docker-compose.prod.yml build api
 
-# 3) Levantar los servicios
+# 4) Levantar los servicios
 docker compose -f docker-compose.prod.yml up -d
 
-# 4) Recrear Caddy para que tome Caddyfile/.env (los certificados viven en el volumen caddy_data)
+# 5) Verificación OBLIGATORIA antes de recrear Caddy (si falla, detenerse)
+docker compose -f docker-compose.prod.yml config >/dev/null \
+  || { echo "ERROR: falta MONITOR_BASIC_AUTH_HASH o el compose es inválido. Deploy detenido."; exit 1; }
+docker compose -f docker-compose.prod.yml run --rm --no-deps --entrypoint caddy caddy \
+  validate --config /etc/caddy/Caddyfile --adapter caddyfile \
+  || { echo "ERROR: Caddyfile inválido o hash mal escapado. Deploy detenido."; exit 1; }
+
+# 6) Recién ahora recrear Caddy para que tome Caddyfile/.env (certificados en caddy_data)
 docker compose -f docker-compose.prod.yml up -d --force-recreate caddy
 
-# 5) Ver estado
+# 7) Ver estado
 docker compose -f docker-compose.prod.yml ps
 ```
 

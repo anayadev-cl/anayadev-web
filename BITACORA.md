@@ -2,6 +2,32 @@
 
 Registro append-only de cambios del sitio y su API.
 
+## 2026-12-23 (3) — Runbook: hash del monitor y respaldo/diff de archivos del servidor
+
+### Entregables
+- `docs/deploy.md`:
+  - Explica que `caddy` recibe `MONITOR_BASIC_AUTH_HASH` por
+    `services.caddy.environment` del compose (interpolado desde el `.env` de la
+    raíz o la shell), y cómo definirlo en `/opt/anayadev-web/.env` con comillas
+    simples (o `$$` si fuera YAML literal) para que Compose no interpole los
+    `$` del hash bcrypt.
+  - Agrega verificación obligatoria antes de recrear Caddy:
+    `docker compose config` + `docker compose run --rm --no-deps --entrypoint caddy caddy validate ...`;
+    si falta la variable o falla alguno, el deploy se detiene.
+  - Agrega respaldo fuera del repo (`/root/anayadev-web-predeploy-*`) y `diff`
+    contra `origin/<rama>` de `docker-compose.prod.yml`, `api/Dockerfile` y
+    `Caddyfile` antes de retirarlos/checkoutear.
+
+### Gate (local)
+| Check | Resultado |
+|---|---|
+| `api pytest -q` | **21 passed** |
+| `api ruff check .` | All checks passed |
+| `api mypy app` | Success: no issues found in 17 source files |
+| `web npm run build` | OK (`index-tpiiKywK.js`) |
+| `web npm audit` | 0 vulnerabilities |
+| Verificación del runbook | `docker compose config` + `caddy validate` OK |
+
 ## 2026-12-23 (2) — Privacidad beta y fechas del CMS en America/Santiago
 
 ### Entregables
