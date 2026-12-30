@@ -1,4 +1,24 @@
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
+
+export function useEnfoqueEdicion(clave: number | string | null) {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (clave === null || !ref.current) return
+    const contenedor = ref.current
+    const frame = window.requestAnimationFrame(() => {
+      contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const foco = contenedor.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]), textarea, select',
+      )
+      foco?.focus({ preventScroll: true })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [clave])
+
+  return ref
+}
 
 export const entradaClase =
   'w-full rounded-lg border border-blanco/10 bg-abisal/80 px-3.5 py-2.5 text-sm text-blanco outline-none transition-colors placeholder:text-bruma/40 focus:border-cian/50 focus:ring-1 focus:ring-cian/30'

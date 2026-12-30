@@ -14,12 +14,15 @@ class Ajustes(BaseSettings):
     admin_clave: str = "anayadev2026"
     directorio_uploads: Path = BASE_DIR / "uploads"
     cors_origenes: str = "http://localhost:5173,http://127.0.0.1:5173"
-    email_destino: str = "hola@anayadev.cl"
+    email_destino: str = "contacto@anayadev.cl"
     # Nombre VISIBLE del remitente en los correos transaccionales (nueva
-    # compra, confirmación de solicitud, contacto). En producción se setea
-    # vía ANAYADEV_EMAIL_NOMBRE para alinear la voz con la de Calenzia
+    # compra, confirmación de solicitud, contacto, beta). En producción se
+    # setea vía ANAYADEV_EMAIL_NOMBRE para alinear la voz con la de Calenzia
     # (ej. "Equipo de ventas de anayadev").
     email_nombre: str = "anayadev.cl"
+    # API key de Resend (claves `re_…`). El dominio anayadev.cl está
+    # verificado en Resend; el remitente es contacto@anayadev.cl.
+    resend_api_key: str = ""
     smtp_host: str = ""
     smtp_puerto: int = 587
     smtp_usuario: str = ""

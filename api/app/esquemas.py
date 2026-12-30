@@ -97,6 +97,8 @@ class RespuestaChatbotAdmin(BaseModel):
     sugerencias: list[str] = Field(default_factory=list)
     orden: int
     activo: bool
+    borrador_respuesta: str | None = None
+    borrador_sugerencias: list[str] | None = None
 
 
 class RespuestaChatbotGuardar(BaseModel):
@@ -105,6 +107,8 @@ class RespuestaChatbotGuardar(BaseModel):
     sugerencias: list[str] = Field(default_factory=list)
     orden: int = 0
     activo: bool = True
+    borrador_respuesta: str | None = None
+    borrador_sugerencias: list[str] | None = None
 
 
 class ModuloCheckoutAdmin(BaseModel):
@@ -239,3 +243,50 @@ class MetodoPagoPublico(BaseModel):
     nombre: str
     instrucciones_publicas: str
     orden: int
+
+
+class SolicitudBetaPeticion(BaseModel):
+    nombre: str
+    negocio: str
+    rubro: str
+    comuna: str
+    correo: str
+    telefono: str
+    personas_atienden: int = Field(ge=1, le=5000)
+    usa_whatsapp: bool = False
+    # Honeypot invisible: si viene con texto, se descarta sin guardar.
+    sitio_web: str = ""
+
+
+class SolicitudBetaRespuesta(BaseModel):
+    estado: str
+    id: int
+
+
+class SolicitudBetaAdmin(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    nombre: str
+    negocio: str
+    rubro: str
+    comuna: str
+    correo: str
+    telefono: str
+    personas_atienden: int
+    usa_whatsapp: bool
+    leido: bool
+    creado_en: Any
+
+
+class ContenidoProductoAdmin(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    producto_slug: str
+    estado: str
+    borrador: dict[str, Any]
+    publicado: dict[str, Any] | None
+    actualizado_en: Any
+
+
+class ContenidoProductoGuardar(BaseModel):
+    borrador: dict[str, Any]

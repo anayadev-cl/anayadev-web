@@ -1,7 +1,11 @@
-"""Siembra inicial: admin, ajustes, secciones y productos.
+"""Siembra inicial: admin, ajustes, secciones, productos y contenido editable.
 
-Solo inserta lo que falta: si la tabla ya tiene datos, no toca nada.
+Solo inserta lo que falta: si la tabla ya tiene datos, no toca nada. Los
+datos existentes del CMS nunca se sobrescriben.
 """
+
+import logging
+from copy import deepcopy
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -10,6 +14,7 @@ from .bd import SesionLocal
 from .config import ajustes
 from .modelos import (
     Ajuste,
+    ContenidoProducto,
     MetodoPago,
     ModuloCheckout,
     NecesidadCheckout,
@@ -20,6 +25,8 @@ from .modelos import (
     Usuario,
 )
 from .seguridad import encriptar_clave
+
+log = logging.getLogger("anayadev.seed")
 
 AJUSTES_INICIALES = {
     "email_contacto": "hola@anayadev.cl",
@@ -36,6 +43,9 @@ AJUSTES_INICIALES = {
     "calenzia_api_url": "",
     "calenzia_paises_url": "",
     "calenzia_precios_url": "",
+    # Modo de venta de Calenzia: "beta" (formulario de solicitud de acceso)
+    # o "checkout" (flujo actual de compra). Se cambia en Ajustes del CMS.
+    "calenzia_modo_venta": "beta",
     "modal_activo": "0",
     "modal_producto_slug": "calenzia",
     "modal_titulo": "Conoce Calenzia",
@@ -192,6 +202,64 @@ SECCIONES_INICIALES = [
         "orden": 4,
     },
 ]
+
+# Borradores nuevos de las reglas #2, #3 y #4 del chatbot (orden 1, 2 y 3).
+# No se publican solos: Elie los revisa y publica desde /admin → Chatbot.
+BORRADORES_CHATBOT = {
+    1: {
+        "respuesta": (
+            "Calenzia es una agenda online para negocios de servicios en Chile, "
+            "con un asistente de IA que agenda por la web y por WhatsApp, 24/7. "
+            "Estamos en beta por invitación y durante la beta el acceso es sin "
+            "costo.\n\n"
+            "Si quieres postular a un cupo, completa el formulario en "
+            "/solicitar-acceso y te contactamos."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Cuánto cuesta después de la beta?",
+            "¿Qué planes tiene?",
+        ],
+    },
+    2: {
+        "respuesta": (
+            "Durante la beta el acceso a Calenzia es sin costo: no hay compra ni "
+            "pago en línea. Puedes solicitar acceso en /solicitar-acceso y te "
+            "contactamos para coordinar tu cupo.\n\n"
+            "Cuando termine la beta, los planes serán por persona que atiende: "
+            "Básico $9.900/mes y Premium $17.900/mes, IVA incluido. Estos serán los "
+            "precios al lanzamiento. El Básico incluye 100 Reservas IA, 20 "
+            "informes, 10 campañas, 30 presupuestos y 5 imágenes por persona al "
+            "mes; Premium incluye 250 Reservas IA, 60 informes, 30 campañas, 100 "
+            "presupuestos y 15 imágenes. También podrás sumar bolsas extra que no "
+            "vencen."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Qué planes tiene?",
+            "Hablar con una persona",
+        ],
+    },
+    3: {
+        "respuesta": (
+            "Calenzia tiene dos planes por persona que atiende: Básico "
+            "($9.900/mes, IVA incluido) con 100 Reservas IA, 20 informes, 10 campañas, "
+            "30 presupuestos y 5 imágenes; y Premium ($17.900/mes, IVA incluido) con 250 "
+            "Reservas IA, 60 informes, 30 campañas, 100 presupuestos y 15 "
+            "imágenes. Estos serán los precios al lanzamiento.\n\n"
+            "Si necesitas más, puedes sumar bolsas extra que no vencen: Reservas "
+            "IA de 100 ($7.900) o 500 ($29.900); informes de 10 ($1.200) o 30 "
+            "($3.000); campañas de 10 ($500) o 30 ($1.200); presupuestos de 25 "
+            "($900) o 100 ($3.000); e imágenes de 10 ($1.500) o 30 ($3.900).\n\n"
+            "Durante la beta el acceso es sin costo. Postula en /solicitar-acceso."
+        ),
+        "sugerencias": [
+            "Solicitar acceso a la beta",
+            "¿Qué es Calenzia?",
+            "Hablar con una persona",
+        ],
+    },
+}
 
 RESPUESTAS_CHATBOT_INICIALES = [
     {
@@ -432,10 +500,195 @@ PRODUCTOS_INICIALES = [
 ]
 
 
+# Contenido editable de la página de Calenzia. Se siembra como BORRADOR
+# (el endpoint público no lo muestra hasta que se publique desde /admin).
+CONTENIDO_CALENZIA_INICIAL = {
+    "version": 2,
+    "hero": {
+        "sello": "Beta por invitación",
+        "descripcion": (
+            "Calenzia es una agenda online con un asistente de IA que agenda por "
+            "la web y por WhatsApp, 24/7. Está pensada para peluquerías, "
+            "clínicas, centros de estética y otros negocios de servicios en Chile."
+        ),
+        "caracteristicas": [
+            "Agenda online con asistente de IA por la web y por WhatsApp, 24/7",
+            "Hecha para peluquerías, clínicas, centros de estética y negocios de servicios en Chile",
+            "Tus clientes reservan solos con el asistente",
+            "Tú mantienes el control: pausa el asistente y responde desde tu bandeja cuando quieras",
+        ],
+    },
+    "asistente": {
+        "titulo": "Lo que hace tu asistente de IA",
+        "introduccion": (
+            "Tu asistente atiende como parte de tu equipo: entiende lo que tu "
+            "cliente necesita y lo ayuda a reservar sin que tengas que responder "
+            "cada mensaje."
+        ),
+        "items": [
+            {
+                "titulo": "Entiende frases naturales",
+                "texto": (
+                    "Habla como tus clientes: entiende frases como “hora con "
+                    "Andrés mañana en la tarde” y las convierte en una reserva real."
+                ),
+            },
+            {
+                "titulo": "Solo horas y profesionales reales",
+                "texto": (
+                    "Ofrece únicamente horas disponibles y profesionales que hacen "
+                    "el servicio que pide tu cliente."
+                ),
+            },
+            {
+                "titulo": "Confirma antes de agendar",
+                "texto": (
+                    "Te muestra el resumen de la cita y pide confirmación antes de "
+                    "reservar."
+                ),
+            },
+            {
+                "titulo": "Responde dudas de tus servicios",
+                "texto": (
+                    "Contesta preguntas sobre horarios, precios y profesionales de "
+                    "tu negocio."
+                ),
+            },
+            {
+                "titulo": "Envía recordatorios",
+                "texto": "Envía recordatorios de la cita para que tus clientes no la olviden.",
+            },
+            {
+                "titulo": "Tú tienes el control",
+                "texto": (
+                    "Puedes pausar el bot cuando quieras y responder tú mismo desde "
+                    "tu bandeja."
+                ),
+            },
+        ],
+    },
+    "planes": {
+        "titulo": "Planes por persona que atiende",
+        "linea_beta": (
+            "Durante la beta el acceso es sin costo. Estos serán los precios al "
+            "lanzamiento."
+        ),
+        "subtitulo": (
+            "Eliges el plan según cuántas personas atienden en tu negocio. Los "
+            "precios son en pesos chilenos, por persona, al mes."
+        ),
+        "impuestos": "IVA incluido",
+        "nota": "Cupos mensuales por persona. Precios IVA incluido.",
+        "planes": [
+            {
+                "codigo": "basico",
+                "nombre": "Básico",
+                "precio_clp": 9900,
+                "descripcion": (
+                    "Para negocios que quieren ordenar su agenda y empezar a "
+                    "atender con su asistente de IA."
+                ),
+                "cta_beta": "Solicitar acceso a la beta",
+                "cta_checkout": "Ver Básico y comprar",
+                "cupos": [
+                    {"etiqueta": "Reservas IA", "cantidad": 100},
+                    {"etiqueta": "Informes", "cantidad": 20},
+                    {"etiqueta": "Campañas", "cantidad": 10},
+                    {"etiqueta": "Presupuestos", "cantidad": 30},
+                    {"etiqueta": "Imágenes", "cantidad": 5},
+                ],
+            },
+            {
+                "codigo": "premium",
+                "nombre": "Premium",
+                "precio_clp": 17900,
+                "descripcion": (
+                    "Para equipos que necesitan más volumen de reservas, informes, "
+                    "campañas y presupuestos cada mes."
+                ),
+                "cta_beta": "Solicitar acceso a la beta",
+                "cta_checkout": "Ver Premium y comprar",
+                "cupos": [
+                    {"etiqueta": "Reservas IA", "cantidad": 250},
+                    {"etiqueta": "Informes", "cantidad": 60},
+                    {"etiqueta": "Campañas", "cantidad": 30},
+                    {"etiqueta": "Presupuestos", "cantidad": 100},
+                    {"etiqueta": "Imágenes", "cantidad": 15},
+                ],
+            },
+        ],
+        "bolsas_titulo": "Bolsas extra que no vencen",
+        "bolsas_nota": (
+            "Si necesitas más, puedes sumar bolsas extra. No vencen: las usas "
+            "cuando las necesites. Precios IVA incluido."
+        ),
+        "bolsas": [
+            {
+                "etiqueta": "Reservas IA",
+                "opciones": [
+                    {"cantidad": 100, "precio_clp": 7900},
+                    {"cantidad": 500, "precio_clp": 29900},
+                ],
+            },
+            {
+                "etiqueta": "Informes",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 1200},
+                    {"cantidad": 30, "precio_clp": 3000},
+                ],
+            },
+            {
+                "etiqueta": "Campañas",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 500},
+                    {"cantidad": 30, "precio_clp": 1200},
+                ],
+            },
+            {
+                "etiqueta": "Presupuestos",
+                "opciones": [
+                    {"cantidad": 25, "precio_clp": 900},
+                    {"cantidad": 100, "precio_clp": 3000},
+                ],
+            },
+            {
+                "etiqueta": "Imágenes",
+                "opciones": [
+                    {"cantidad": 10, "precio_clp": 1500},
+                    {"cantidad": 30, "precio_clp": 3900},
+                ],
+            },
+        ],
+    },
+    "whatsapp": {
+        "titulo": "Conecta tu WhatsApp",
+        "texto": (
+            "Tu negocio conecta su propio número de WhatsApp en unos minutos "
+            "desde Calenzia. Así tus clientes pueden agendar por WhatsApp con tu "
+            "asistente, igual que por la web."
+        ),
+    },
+    "privacidad": {
+        "titulo": "Tus datos y los de tus clientes",
+        "texto": (
+            "El negocio es dueño de los datos de sus clientes. Calenzia los "
+            "procesa por encargo y solo para operar la agenda y sus "
+            "comunicaciones. Puedes revisar cómo cuidamos esa información en "
+            "nuestros documentos legales."
+        ),
+        "enlaces": [
+            {"texto": "Política de Privacidad", "href": "/privacidad"},
+            {"texto": "Términos de Servicio", "href": "/terminos"},
+        ],
+    },
+}
+
+
 def sembrar() -> None:
     sesion: Session = SesionLocal()
     try:
         columnas_nuevas = _asegurar_columnas_producto(sesion)
+        _asegurar_columnas_chatbot(sesion)
         _sembrar_usuario(sesion)
         _sembrar_ajustes(sesion)
         _sembrar_secciones(sesion)
@@ -444,13 +697,67 @@ def sembrar() -> None:
         if columnas_nuevas:
             _backfill_productos(sesion)
         _sembrar_chatbot(sesion)
+        _asegurar_borradores_chatbot(sesion)
         _sembrar_checkout_modulos(sesion)
         _sembrar_checkout_rubros(sesion)
         _sembrar_checkout_necesidades(sesion)
         _migrar_metodos_pago(sesion)
+        _asegurar_contenido_calenzia(sesion)
         sesion.commit()
     finally:
         sesion.close()
+
+
+def _diferencias(actual: object, nuevo: object, ruta: str = "") -> list[str]:
+    """Devuelve las rutas donde el contenido existente difiere del inicial."""
+    if isinstance(actual, dict) and isinstance(nuevo, dict):
+        rutas: list[str] = []
+        for clave in sorted(set(actual) | set(nuevo)):
+            sub = f"{ruta}.{clave}" if ruta else str(clave)
+            if clave not in actual or clave not in nuevo:
+                rutas.append(sub)
+            else:
+                rutas.extend(_diferencias(actual[clave], nuevo[clave], sub))
+        return rutas
+    if isinstance(actual, list) and isinstance(nuevo, list):
+        if len(actual) != len(nuevo):
+            return [ruta or "lista"]
+        rutas = []
+        for i, (a, b) in enumerate(zip(actual, nuevo)):
+            rutas.extend(_diferencias(a, b, f"{ruta}[{i}]"))
+        return rutas
+    return [] if actual == nuevo else [ruta or "valor"]
+
+
+def _asegurar_contenido_calenzia(sesion: Session) -> None:
+    """Crea el borrador inicial de Calenzia solo si no existe.
+
+    Si ya hay contenido guardado (borrador o publicado), NO se sobrescribe:
+    se registran las diferencias en el log para revisarlas en el CMS.
+    """
+    existente = (
+        sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.producto_slug == "calenzia")
+        .first()
+    )
+    if existente is None:
+        sesion.add(
+            ContenidoProducto(
+                producto_slug="calenzia",
+                estado="borrador",
+                borrador=deepcopy(CONTENIDO_CALENZIA_INICIAL),
+                publicado=None,
+            )
+        )
+        return
+    actual = existente.borrador or existente.publicado or {}
+    diferencias = _diferencias(actual, CONTENIDO_CALENZIA_INICIAL)
+    if diferencias:
+        log.warning(
+            "Contenido de Calenzia ya existía con valores distintos; se conserva "
+            "el del CMS y no se sobrescribe. Diferencias: %s",
+            ", ".join(diferencias[:20]),
+        )
 
 
 # Campos sueltos de transferencia del ajuste antiguo: se migran a un único
@@ -575,11 +882,56 @@ def _sembrar_productos(sesion: Session) -> None:
         sesion.add(Producto(**datos))
 
 
+def _asegurar_columnas_chatbot(sesion: Session) -> None:
+    """Agrega las columnas de borrador del chatbot en SQLite (idempotente)."""
+    columnas = {
+        fila[1]
+        for fila in sesion.execute(text("PRAGMA table_info(chatbot_respuestas)")).fetchall()
+    }
+    if not columnas:
+        return
+    if "borrador_respuesta" not in columnas:
+        sesion.execute(
+            text("ALTER TABLE chatbot_respuestas ADD COLUMN borrador_respuesta TEXT")
+        )
+    if "borrador_sugerencias" not in columnas:
+        sesion.execute(
+            text("ALTER TABLE chatbot_respuestas ADD COLUMN borrador_sugerencias JSON")
+        )
+
+
 def _sembrar_chatbot(sesion: Session) -> None:
     if sesion.query(RespuestaChatbot).count() > 0:
         return
     for orden, datos in enumerate(RESPUESTAS_CHATBOT_INICIALES):
-        sesion.add(RespuestaChatbot(**{**datos, "orden": orden}))
+        borrador = BORRADORES_CHATBOT.get(orden, {})
+        sesion.add(
+            RespuestaChatbot(
+                **{
+                    **datos,
+                    "orden": orden,
+                    "borrador_respuesta": borrador.get("respuesta"),
+                    "borrador_sugerencias": borrador.get("sugerencias"),
+                }
+            )
+        )
+
+
+def _asegurar_borradores_chatbot(sesion: Session) -> None:
+    """Carga los borradores propuestos en reglas #2, #3 y #4 si no tienen uno.
+
+    Nunca pisa la respuesta publicada ni un borrador ya guardado en el CMS.
+    """
+    for orden, borrador in BORRADORES_CHATBOT.items():
+        regla = (
+            sesion.query(RespuestaChatbot)
+            .filter(RespuestaChatbot.orden == orden)
+            .first()
+        )
+        if regla is None or regla.borrador_respuesta:
+            continue
+        regla.borrador_respuesta = borrador["respuesta"]
+        regla.borrador_sugerencias = borrador["sugerencias"]
 
 
 def _sembrar_checkout_modulos(sesion: Session) -> None:

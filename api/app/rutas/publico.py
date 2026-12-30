@@ -1,3 +1,4 @@
+import logging
 import re
 import unicodedata
 from pathlib import Path
@@ -11,7 +12,12 @@ from .. import calenzia as integracion_calenzia
 from .. import paises as catalogo_paises
 from ..bd import get_sesion
 from ..config import ajustes
-from ..correo import enviar_correo_cliente, enviar_correo_compra, enviar_correo_contacto
+from ..correo import (
+    enviar_correo_beta,
+    enviar_correo_cliente,
+    enviar_correo_compra,
+    enviar_correo_contacto,
+)
 from ..esquemas import (
     ChatbotPeticion,
     ChatbotRespuesta,
@@ -21,11 +27,14 @@ from ..esquemas import (
     ContactoRespuesta,
     MetodoPagoPublico,
     PlanSimularPeticion,
+    SolicitudBetaPeticion,
+    SolicitudBetaRespuesta,
 )
 from ..limites import permitido
 from ..modelos import (
     Ajuste,
     Compra,
+    ContenidoProducto,
     MensajeContacto,
     MetodoPago,
     NecesidadCheckout,
@@ -33,8 +42,11 @@ from ..modelos import (
     RespuestaChatbot,
     RubroCheckout,
     Seccion,
+    SolicitudBeta,
 )
 from ..webhook import enviar_webhook_onboarding
+
+log = logging.getLogger("anayadev.publico")
 
 router = APIRouter()
 
@@ -44,6 +56,7 @@ CLAVES_AJUSTES_PUBLICAS = frozenset(
         "whatsapp",
         "instagram",
         "footer_eslogan",
+        "calenzia_modo_venta",
         "modal_activo",
         "modal_producto_slug",
         "modal_titulo",
@@ -111,7 +124,22 @@ def contenido_publico(sesion: Session = Depends(get_sesion)):
         .order_by(Producto.orden, Producto.id)
         .all()
     )
-    ajustes = {a.clave: a.valor for a in sesion.query(Ajuste).all()}
+    ajustes_cms: dict[str, str] = {
+        str(a.clave): str(a.valor) for a in sesion.query(Ajuste).all()
+    }
+    contenidos: dict[str, object] = {
+        str(c.producto_slug): c.publicado
+        for c in sesion.query(ContenidoProducto)
+        .filter(ContenidoProducto.estado == "publicado")
+        .all()
+        if c.publicado is not None
+    }
+    ajustes_publicos: dict[str, str] = {
+        clave: valor
+        for clave, valor in ajustes_cms.items()
+        if clave in CLAVES_AJUSTES_PUBLICAS
+    }
+    ajustes_publicos.setdefault("calenzia_modo_venta", "beta")
     return {
         "secciones": [
             {
@@ -141,16 +169,13 @@ def contenido_publico(sesion: Session = Depends(get_sesion)):
                 "url": p.url,
                 "muestra_planes": bool(p.muestra_planes),
                 "demo_url": p.demo_url,
+                "contenido": contenidos.get(str(p.slug)),
                 "orden": p.orden,
                 "visible": p.visible,
             }
             for p in productos
         ],
-        "ajustes": {
-            clave: valor
-            for clave, valor in ajustes.items()
-            if clave in CLAVES_AJUSTES_PUBLICAS
-        },
+        "ajustes": ajustes_publicos,
     }
 
 
@@ -186,8 +211,84 @@ def recibir_contacto(
     sesion.commit()
     sesion.refresh(registro)
 
-    enviar_correo_contacto(nombre, correo, mensaje)
+    # El mensaje ya quedó guardado en el CMS; un fallo del correo no rompe la
+    # respuesta al visitante.
+    try:
+        enviar_correo_contacto(nombre, correo, mensaje)
+    except Exception:
+        log.exception("Fallo inesperado al notificar el mensaje de contacto")
     return ContactoRespuesta(estado="recibido", id=cast(int, registro.id))
+
+
+@router.post("/beta", response_model=SolicitudBetaRespuesta, status_code=201)
+def solicitar_acceso_beta(
+    cuerpo: SolicitudBetaPeticion,
+    peticion: Request,
+    sesion: Session = Depends(get_sesion),
+):
+    """Formulario «Solicitar acceso a la beta» (modo beta del checkout).
+
+    Guarda la solicitud en el CMS y notifica a contacto@anayadev.cl. Tiene
+    rate limit por IP + honeypot; si el correo falla, la solicitud queda
+    guardada igual.
+    """
+    ip = peticion.client.host if peticion.client else "desconocida"
+    if cuerpo.sitio_web.strip():
+        raise HTTPException(422, "La solicitud no es válida")
+    if not permitido(f"beta:{ip}", 5, 600):
+        raise HTTPException(429, "Demasiadas solicitudes. Intenta más tarde.")
+
+    nombre = cuerpo.nombre.strip()
+    negocio = cuerpo.negocio.strip()
+    rubro = cuerpo.rubro.strip()
+    comuna = cuerpo.comuna.strip()
+    correo = cuerpo.correo.strip()
+    telefono = cuerpo.telefono.strip()
+
+    if not nombre:
+        raise HTTPException(422, "El nombre es obligatorio")
+    if len(nombre) > 200:
+        raise HTTPException(422, "El nombre es demasiado largo")
+    if not negocio:
+        raise HTTPException(422, "El nombre del negocio es obligatorio")
+    if len(negocio) > 200:
+        raise HTTPException(422, "El nombre del negocio es demasiado largo")
+    if not rubro:
+        raise HTTPException(422, "El rubro es obligatorio")
+    if len(rubro) > 200:
+        raise HTTPException(422, "El rubro es demasiado largo")
+    if not comuna:
+        raise HTTPException(422, "La comuna es obligatoria")
+    if len(comuna) > 120:
+        raise HTTPException(422, "La comuna es demasiado larga")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", correo) or len(correo) > 300:
+        raise HTTPException(422, "El correo no es válido")
+    if not telefono:
+        raise HTTPException(422, "El teléfono es obligatorio")
+    if len(telefono) > 80:
+        raise HTTPException(422, "El teléfono es demasiado largo")
+    if cuerpo.personas_atienden < 1 or cuerpo.personas_atienden > 5000:
+        raise HTTPException(422, "Indica cuántas personas atienden (entre 1 y 5000)")
+
+    registro = SolicitudBeta(
+        nombre=nombre,
+        negocio=negocio,
+        rubro=rubro,
+        comuna=comuna,
+        correo=correo,
+        telefono=telefono,
+        personas_atienden=cuerpo.personas_atienden,
+        usa_whatsapp=bool(cuerpo.usa_whatsapp),
+    )
+    sesion.add(registro)
+    sesion.commit()
+    sesion.refresh(registro)
+
+    try:
+        enviar_correo_beta(registro)
+    except Exception:
+        log.exception("Fallo inesperado al notificar la solicitud beta")
+    return SolicitudBetaRespuesta(estado="recibida", id=cast(int, registro.id))
 
 
 @router.post("/chatbot", response_model=ChatbotRespuesta)
@@ -289,7 +390,10 @@ async def chatbot_con_adjunto(
     sesion.add(registro)
     sesion.commit()
     sesion.refresh(registro)
-    enviar_correo_contacto("Chat del sitio", correo_limpio or "sin correo", detalle)
+    try:
+        enviar_correo_contacto("Chat del sitio", correo_limpio or "sin correo", detalle)
+    except Exception:
+        log.exception("Fallo inesperado al notificar el adjunto del chat")
 
     if correo_limpio:
         respuesta = (

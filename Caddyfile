@@ -1,0 +1,46 @@
+# Caddyfile de anayadev.cl — producción con Docker Compose.
+#
+# Corre en el servicio `caddy` de docker-compose.prod.yml:
+# - El front build (web/dist) se monta en /srv/web y se sirve como SPA.
+# - /api, /media y /salud van al servicio Docker `api:8100`.
+# - /monitor* va a `kalshi-monitor:8000` con basic_auth.
+# - www.anayadev.cl redirige con 301 a anayadev.cl conservando la ruta.
+#
+# El hash de basic_auth NO vive en el repo: se pasa por la variable de
+# entorno MONITOR_BASIC_AUTH_HASH (desde el .env del servidor). El usuario
+# por defecto es `monitor`; puede cambiarse con MONITOR_BASIC_AUTH_USER.
+# Generar el hash con:
+#   docker run --rm caddy:2-alpine caddy hash-password
+
+anayadev.cl {
+	encode gzip
+
+	handle_path /monitor* {
+		basic_auth {
+			{$MONITOR_BASIC_AUTH_USER:monitor} {$MONITOR_BASIC_AUTH_HASH}
+		}
+		reverse_proxy kalshi-monitor:8000
+	}
+
+	handle /api/* {
+		reverse_proxy api:8100
+	}
+
+	handle /media/* {
+		reverse_proxy api:8100
+	}
+
+	handle /salud {
+		reverse_proxy api:8100
+	}
+
+	handle {
+		root * /srv/web
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+www.anayadev.cl {
+	redir https://anayadev.cl{uri} permanent
+}

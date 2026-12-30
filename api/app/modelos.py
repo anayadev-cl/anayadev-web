@@ -73,7 +73,11 @@ class MensajeContacto(Base):
 
 
 class RespuestaChatbot(Base):
-    """Regla de respuestas del chatbot: palabras clave → respuesta."""
+    """Regla de respuestas del chatbot: palabras clave → respuesta.
+
+    `borrador_respuesta` / `borrador_sugerencias` guardan una versión propuesta
+    que no se muestra en el chat público hasta publicarla desde el CMS.
+    """
 
     __tablename__ = "chatbot_respuestas"
 
@@ -83,6 +87,8 @@ class RespuestaChatbot(Base):
     sugerencias = Column(JSON, default=list)
     orden = Column(Integer, default=0)
     activo = Column(Boolean, default=True)
+    borrador_respuesta = Column(Text, nullable=True)
+    borrador_sugerencias = Column(JSON, nullable=True)
 
 
 class ModuloCheckout(Base):
@@ -164,6 +170,43 @@ class MetodoPago(Base):
     datos_privados = Column(Text, nullable=True)
     activo = Column(Boolean, default=True)
     orden = Column(Integer, default=0)
+
+
+class ContenidoProducto(Base):
+    """Contenido editable de la página de un producto (borrador + publicado).
+
+    El panel admin edita `borrador`; la página pública solo lee `publicado`
+    cuando `estado == "publicado"`. Así Elie revisa el texto de Calenzia
+    antes de publicarlo sin exponerlo en el sitio.
+    """
+
+    __tablename__ = "contenido_productos"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    producto_slug = Column(String(120), unique=True, nullable=False)
+    estado = Column(String(20), default="borrador", nullable=False)
+    borrador = Column(JSON, default=dict)
+    publicado = Column(JSON, nullable=True)
+    creado_en = Column(DateTime, default=ahora_utc)
+    actualizado_en = Column(DateTime, default=ahora_utc, onupdate=ahora_utc)
+
+
+class SolicitudBeta(Base):
+    """Solicitud de acceso a la beta de Calenzia enviada desde el sitio."""
+
+    __tablename__ = "solicitudes_beta"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    nombre = Column(String(200))
+    negocio = Column(String(200))
+    rubro = Column(String(200))
+    comuna = Column(String(120))
+    correo = Column(String(300))
+    telefono = Column(String(80))
+    personas_atienden = Column(Integer, default=1)
+    usa_whatsapp = Column(Boolean, default=False)
+    leido = Column(Boolean, default=False)
+    creado_en = Column(DateTime, default=ahora_utc)
 
 
 class Usuario(Base):

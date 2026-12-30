@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Chatbot } from '../componentes/Chatbot'
+import { ContenidoCalenzia } from '../componentes/ContenidoCalenzia'
 import { FondoCircuito } from '../componentes/FondoCircuito'
 import { Marca } from '../componentes/Marca'
 import { PiePagina } from '../componentes/PiePagina'
@@ -98,6 +99,19 @@ export function PaginaProducto() {
 
   const estado =
     ESTADOS_PRODUCTO[producto.estado] ?? ESTADOS_PRODUCTO.proximamente
+  const hero = producto.contenido?.hero
+  const sello = hero?.sello || estado.etiqueta
+  const selloClase = hero?.sello
+    ? 'border-cian/40 bg-cian/10 text-cian'
+    : estado.clase
+  const selloPunto = hero?.sello ? 'bg-cian' : estado.punto
+  const descripcion = hero?.descripcion || producto.descripcion
+  const caracteristicas =
+    hero?.caracteristicas && hero.caracteristicas.length > 0
+      ? hero.caracteristicas
+      : producto.caracteristicas
+  const modoVenta =
+    contenido?.ajustes.calenzia_modo_venta === 'checkout' ? 'checkout' : 'beta'
   const seccionPlanes: Seccion = {
     id: 0,
     slug: 'planes',
@@ -112,7 +126,7 @@ export function PaginaProducto() {
   }
 
   return (
-    <div className="relative min-h-screen pb-24">
+    <div className="relative min-h-screen">
       <FondoCircuito />
       <Cabecera />
 
@@ -126,10 +140,10 @@ export function PaginaProducto() {
             >
               <div className={producto.imagen_url ? '' : 'max-w-3xl'}>
                 <span
-                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${estado.clase}`}
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${selloClase}`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${estado.punto}`} />
-                  {estado.etiqueta}
+                  <span className={`h-1.5 w-1.5 rounded-full ${selloPunto}`} />
+                  {sello}
                 </span>
 
                 <h1 className="mt-5 text-4xl font-bold tracking-tight text-blanco sm:text-5xl">
@@ -140,15 +154,15 @@ export function PaginaProducto() {
                     <span className="texto-gradiente">{producto.eslogan}</span>
                   </p>
                 )}
-                {producto.descripcion && (
+                {descripcion && (
                   <p className="mt-5 text-base leading-relaxed text-bruma">
-                    {producto.descripcion}
+                    {descripcion}
                   </p>
                 )}
 
-                {producto.caracteristicas.length > 0 && (
+                {caracteristicas.length > 0 && (
                   <ul className="mt-6 space-y-2.5">
-                    {producto.caracteristicas.map((caracteristica, i) => (
+                    {caracteristicas.map((caracteristica, i) => (
                       <li
                         key={i}
                         className="flex items-start gap-2.5 text-sm text-bruma"
@@ -186,21 +200,17 @@ export function PaginaProducto() {
           </div>
         </section>
 
-        {producto.muestra_planes && <SeccionPlanes seccion={seccionPlanes} />}
+        {producto.contenido ? (
+          <ContenidoCalenzia contenido={producto.contenido} modoVenta={modoVenta} />
+        ) : (
+          producto.muestra_planes && (
+            <SeccionPlanes seccion={seccionPlanes} modoVenta={modoVenta} />
+          )
+        )}
       </main>
 
       <PiePagina contenido={contenido} />
       <Chatbot />
-
-      {producto.muestra_planes && producto.estado === 'activo' && (
-        <a
-          href="/comprar"
-          className="fixed bottom-5 left-5 z-40 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violeta via-electrica to-cian px-6 py-3 text-sm font-semibold text-blanco shadow-[0_0_34px_-8px_rgba(0,223,240,0.7)] transition-transform hover:scale-105"
-        >
-          Comprar
-          <span aria-hidden>→</span>
-        </a>
-      )}
     </div>
   )
 }
